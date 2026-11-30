@@ -39,3 +39,17 @@
     margin: 1.5rem 0 1rem;
     opacity: 0.4;
 }
+
+/* Congregation responses ("会：" / "A:" / "R:") get a slightly different background. */
+#japanese-mass-order .parallel-text .mass-order-response {
+    border-radius: 4px;
+    padding: 0 0.25rem;
+}
+
+[data-bs-theme="light"] #japanese-mass-order .parallel-text .mass-order-response {
+    background-color: rgba(13, 110, 253, 0.07);
+}
+
+[data-bs-theme="dark"] #japanese-mass-order .parallel-text .mass-order-response {
+    background-color: rgba(110, 168, 254, 0.1);
+}

@@ -22,14 +22,20 @@ const DEFAULT_DISPLAY_SETTINGS = {
 // Removes the "------------" around a heading so only its text is shown.
 export const stripHeadingDashes = (text: string) => text.replace(/^-+|-+$/g, "").trim();
 
-type Line = { furigana: string; english: string; heading?: "section" | "subsection" };
+type Line = { furigana: string; english: string; heading?: "section" | "subsection"; response?: boolean };
+
+// Lines spoken by the congregation ("会：" / "A:" / "R:") get a tinted background.
+const RESPONSE_PREFIXES = ["会：", "A:", "R:"];
+export const isResponseText = (text: string) => RESPONSE_PREFIXES.some((prefix) => text.startsWith(prefix));
 
 // The first line of each section (e.g. "THE LITURGY OF THE WORD") is the section heading; other
 // dashed lines are subsection headings (e.g. "7. First Reading").
 const sections: Line[][][] = orderOfMass.furigana.map((subsections, s) =>
   subsections.map((furigana, sub) =>
     zipLines({ furigana, english: orderOfMass.english[s][sub] }).map((line, idx): Line => {
-      if (!isSeparatorLine(line.furigana) && !isSeparatorLine(line.english)) return line;
+      if (!isSeparatorLine(line.furigana) && !isSeparatorLine(line.english)) {
+        return isResponseText(line.furigana) || isResponseText(line.english) ? { ...line, response: true } : line;
+      }
       return {
         furigana: stripHeadingDashes(line.furigana),
         english: stripHeadingDashes(line.english),
@@ -39,7 +45,11 @@ const sections: Line[][][] = orderOfMass.furigana.map((subsections, s) =>
   ),
 );
 const isSeparator = (line: Line) => line.heading !== undefined;
-const lineClassName = (line: Line) => (line.heading === "section" ? "mass-order-section-heading" : undefined);
+const lineClassName = (line: Line) => {
+  if (line.heading === "section") return "mass-order-section-heading";
+  if (line.response) return "mass-order-response";
+  return undefined;
+};
 
 export default function MassOrderPage() {
   const [displaySettings, setDisplaySettings] = usePersistedBooleanSettings(DISPLAY_SETTINGS_KEY, DEFAULT_DISPLAY_SETTINGS);

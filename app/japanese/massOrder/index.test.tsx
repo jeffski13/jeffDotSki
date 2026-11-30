@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 /// <reference types="@testing-library/jest-dom" />
 import { render, screen, fireEvent } from '@testing-library/react';
-import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, stripHeadingDashes } from './index';
+import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, isResponseText, stripHeadingDashes } from './index';
 import orderOfMass from './order_of_mass';
 import { furiganaToKanji } from '../shared/furiganaText';
 
@@ -138,6 +138,31 @@ describe('MassOrderPage', () => {
     expect(sectionsEl[0].querySelector('.mass-order-section-divider')).toBeNull();
     sectionsEl.slice(1).forEach((section) => {
       expect(section.firstElementChild).toHaveClass('mass-order-section-divider');
+    });
+  });
+
+  it('detects congregation response prefixes', () => {
+    expect(isResponseText('会：アーメン。')).toBe(true);
+    expect(isResponseText('A: Amen.')).toBe(true);
+    expect(isResponseText('R: Thanks be to God.')).toBe(true);
+    expect(isResponseText('司：主（しゅ）は皆（みな）さんとともに。')).toBe(false);
+    expect(isResponseText('P: The Lord be with you.')).toBe(false);
+    expect(isResponseText('Amen. A: not a prefix')).toBe(false);
+  });
+
+  it('tints congregation response lines in every channel', () => {
+    const { container } = render(<MassOrderPage />);
+    const expected = allFurigana.filter((jp, i) => isResponseText(jp) || isResponseText(allEnglish[i])).length;
+    expect(expected).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.mass-order-response')).toHaveLength(expected * 2);
+    container.querySelectorAll('.mass-order-response').forEach((p) => {
+      expect(p).not.toHaveClass('parallel-text-separator');
+    });
+    // Line 2 of "2. Greeting" is "会：アーメン。" / "A: Amen."
+    channelColumns(container, 1).slice(1, 2).forEach((col) => {
+      const lines = col.querySelectorAll('.parallel-text-line');
+      expect(lines[1]).not.toHaveClass('mass-order-response');
+      expect(lines[2]).toHaveClass('mass-order-response');
     });
   });
 
