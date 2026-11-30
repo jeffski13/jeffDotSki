@@ -17,6 +17,11 @@
     font-weight: bold;
 }
 
+/* Japanese and English titles each on their own line */
+#japanese-mass-order .mass-order-title > span {
+    display: block;
+}
+
 #japanese-mass-order .mass-order-title-en {
     font-weight: normal;
 }
