@@ -2,6 +2,7 @@ import { Container, Col, Row, Image } from 'react-bootstrap';
 import ROUTES from '../../consts/ROUTES';
 import '../styles.css';
 import './styles.css';
+import '../../infra/mobile-support.css';
 import { getContentByLanguage, getBrowserLanguage, type MultiLangContent } from '../../infra/langSupport/langSupport';
 
 interface ContentPerLanguage {
@@ -64,7 +65,7 @@ export function Bio() {
   return (
     <div className="aboutmeWrapper">
       <div className="aboutmeTextSection" >
-        <Container>
+        <Container className="desktop-view">
           <Row className="show-grid">
             <Col sm={2} md={4}>
             </Col>

@@ -15,6 +15,15 @@ export interface ContentPerLanguage {
     teachingPortfolio: string;
     teachingResume: string;
     teachingPokePeru: string;
+    pokePeruPokedex: string;
+    pokePeruGymLeaders: string;
+    pokePeruInfo: string;
+    teachingPortfolioShort: string;
+    softwareEngineeringPortfolioShort: string;
+    japaneseCurrentSongShort: string;
+    japaneseParenthesesToFuriganaShort: string;
+    furiganaGeneratorShort: string;
+    aboutTvShowsShort: string;
     softwareEngineering: string;
     softwareEngineeringShort: string;
     softwareEngineeringPortfolio: string;
@@ -47,6 +56,15 @@ export const es: ContentPerLanguage = {
     teachingPortfolio: 'Portafolio de Profesor de Inglés',
     teachingResume: 'Currículum de Profesor de Inglés',
     teachingPokePeru: 'Pokemon En Perú',
+    pokePeruPokedex: 'Pokédex',
+    pokePeruGymLeaders: 'Líderes de Gimnasio',
+    pokePeruInfo: 'Info de PokéPerú',
+    teachingPortfolioShort: 'Portafolio Docente',
+    softwareEngineeringPortfolioShort: 'Portafolio Software',
+    japaneseCurrentSongShort: 'Letras',
+    japaneseParenthesesToFuriganaShort: '() → Furigana',
+    furiganaGeneratorShort: 'Furigana',
+    aboutTvShowsShort: 'Series de TV',
     softwareEngineering: 'Ingeniería de Software',
     softwareEngineeringShort: 'Software',
     softwareEngineeringPortfolio: 'Portafolio de Ingeniería de Software',
@@ -78,6 +96,15 @@ export const defaultText: ContentPerLanguage = {
     teachingPortfolio: 'English Teacher Portfolio',
     teachingResume: 'English Teacher Resume',
     teachingPokePeru: 'Pokémon In Peru',
+    pokePeruPokedex: 'Pokédex',
+    pokePeruGymLeaders: 'Gym Leaders',
+    pokePeruInfo: 'PokéPeru Info',
+    teachingPortfolioShort: 'Teaching Portfolio',
+    softwareEngineeringPortfolioShort: 'Software Portfolio',
+    japaneseCurrentSongShort: 'Study Lyrics',
+    japaneseParenthesesToFuriganaShort: '() → Furigana',
+    furiganaGeneratorShort: 'Furigana',
+    aboutTvShowsShort: 'TV Shows',
     softwareEngineering: 'Software Engineering',
     softwareEngineeringShort: 'Software',
     softwareEngineeringPortfolio: 'Software Engineering Portfolio',
@@ -104,6 +131,43 @@ export const defaultText: ContentPerLanguage = {
     themeLight: 'Light Mode',
 };
 
+/**
+ * Gets the title of the page for the given path, displayed in the navbar on mobile.
+ * @param pathname the current url path (ex: window.location.pathname)
+ * @param content the localized text
+ * @returns the page title, or null if the page has no title (ex: the home page)
+ */
+export function getPageTitle(pathname: string, content: ContentPerLanguage): string | null {
+    const normalizedPath = (pathname.length > 1) ? pathname.replace(/\/+$/, '') : pathname;
+    const { pokePeru, japanese, aboutMe } = ROUTES;
+    const titlesByRoute: Record<string, string> = {
+        [ROUTES.sitemap]: content.allLinks,
+        [ROUTES.techPortfolio]: content.softwareEngineeringPortfolioShort,
+        [ROUTES.teacherPortfolio]: content.teachingPortfolioShort,
+        [pokePeru.battle]: content.teachingPokePeru,
+        [pokePeru.pokedex]: content.pokePeruPokedex,
+        [pokePeru.gymleaders]: content.pokePeruGymLeaders,
+        [pokePeru.info]: content.pokePeruInfo,
+        [pokePeru.extendedUniverse.claremore.battle]: content.teachingPokePeru,
+        [pokePeru.extendedUniverse.claremore.dex]: content.pokePeruPokedex,
+        [pokePeru.extendedUniverse.claremore.gym]: content.pokePeruGymLeaders,
+        [pokePeru.extendedUniverse.southCarolina.battle]: content.teachingPokePeru,
+        [pokePeru.extendedUniverse.southCarolina.dex]: content.pokePeruPokedex,
+        [pokePeru.extendedUniverse.southCarolina.gym]: content.pokePeruGymLeaders,
+        [japanese.japaneseBible]: content.japaneseBible,
+        [japanese.japanesePracticeLyrics]: content.japaneseCurrentSongShort,
+        [japanese.japaneseMusicCovers]: content.japaneseMusicCovers,
+        [japanese.japaneseParenthesesToFurigana]: content.japaneseParenthesesToFuriganaShort,
+        [japanese.furiganaGenerator]: content.furiganaGeneratorShort,
+        [japanese.massOrder]: content.massOrder,
+        [japanese.qrLink]: content.qrLink,
+        [aboutMe.bio]: content.aboutBio,
+        [aboutMe.drawing]: content.aboutDrawing,
+        [aboutMe.tvShows]: content.aboutTvShowsShort,
+    };
+    return titlesByRoute[normalizedPath] ?? null;
+}
+
 export default function NavigationBar({ themeManager }: NavigationBarProps) {
     const multiLangContent: MultiLangContent = {
         es,
@@ -112,8 +176,11 @@ export default function NavigationBar({ themeManager }: NavigationBarProps) {
     const content: ContentPerLanguage = getContentByLanguage(multiLangContent, getBrowserLanguage());
 
     const [theme, setTheme] = useState<THEME>(themeManager.getCurrentTheme());
+    // read the path after mount so server and client renders match during hydration
+    const [pageTitle, setPageTitle] = useState<string | null>(null);
     useEffect(() => {
         themeManager.setupDarkMode();
+        setPageTitle(getPageTitle(window.location.pathname, content));
     }, []);
 
     const darkModeButtonText = (theme === THEME.DARK) ? content.themeLight : content.themeDark;
@@ -125,6 +192,7 @@ export default function NavigationBar({ themeManager }: NavigationBarProps) {
                 <Nav.Link href="/">
                     <Navbar.Brand className="brand">jeff.ski</Navbar.Brand>
                 </Nav.Link>
+                {pageTitle && <span className="navbar-mobile-title" data-testid="navbar-mobile-title">{pageTitle}</span>}
                 <Navbar.Toggle aria-controls="basic-navbar-nav" />
                 <Navbar.Collapse>
                     <Nav className="mr-auto">

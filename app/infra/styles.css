@@ -55,6 +55,25 @@
     margin-left: 10px;
 }
 
+.navbar-mobile-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 0.75rem;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* navbar expands at bootstrap "sm" (576px); only show the title while collapsed */
+@media (min-width: 576px) {
+    .navbar-mobile-title {
+        display: none;
+    }
+}
+
 .dev-banner {
     color: black;
     background-color: gold;

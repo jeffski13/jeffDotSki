@@ -1,7 +1,8 @@
 /// <reference types="vitest/globals" />
 /// <reference types="@testing-library/jest-dom" />
 import { fireEvent, render, screen } from '@testing-library/react';
-import NavigationBar from './NavigationBar';
+import NavigationBar, { defaultText, es, getPageTitle } from './NavigationBar';
+import ROUTES from '../consts/ROUTES';
 import { getThemeManager, THEME, type DomThemeSetter, type ThemeManager, type ThemeOSMonitor, type ThemeStore } from './darkTheme';
 
 interface ThemeStoreWithManipulations extends ThemeStore {
@@ -73,5 +74,59 @@ describe('NavigationBar', () => {
     const darkModeButton = screen.getByText(/Dark Mode/i);
     fireEvent.click(darkModeButton);
     expect(screen.queryByText(/Light Mode/)).toBeInTheDocument();
+  });
+
+  it('shows the current page title in the navbar', () => {
+    window.history.pushState({}, '', ROUTES.aboutMe.bio);
+    render(<NavigationBar themeManager={getThemeManager(themeStoreWithManipulations, domThemeSetterMock, themeOSMonitorMock)} />);
+    expect(screen.getByTestId('navbar-mobile-title')).toHaveTextContent(defaultText.aboutBio);
+    window.history.pushState({}, '', '/');
+  });
+
+  it('shows no page title on the home page', () => {
+    window.history.pushState({}, '', '/');
+    render(<NavigationBar themeManager={getThemeManager(themeStoreWithManipulations, domThemeSetterMock, themeOSMonitorMock)} />);
+    expect(screen.queryByTestId('navbar-mobile-title')).not.toBeInTheDocument();
+  });
+});
+
+describe('getPageTitle', () => {
+  it('returns the title for known routes', () => {
+    expect(getPageTitle(ROUTES.techPortfolio, defaultText)).toBe(defaultText.softwareEngineeringPortfolioShort);
+    expect(getPageTitle(ROUTES.japanese.massOrder, defaultText)).toBe(defaultText.massOrder);
+    expect(getPageTitle(ROUTES.pokePeru.extendedUniverse.claremore.dex, defaultText)).toBe(defaultText.pokePeruPokedex);
+  });
+
+  it('uses the given language', () => {
+    expect(getPageTitle(ROUTES.aboutMe.drawing, es)).toBe(es.aboutDrawing);
+  });
+
+  it('ignores trailing slashes', () => {
+    expect(getPageTitle(`${ROUTES.sitemap}/`, defaultText)).toBe(defaultText.allLinks);
+  });
+
+  it('returns null for the home page and unknown routes', () => {
+    expect(getPageTitle('/', defaultText)).toBeNull();
+    expect(getPageTitle('/not/a/page', defaultText)).toBeNull();
+    expect(getPageTitle(ROUTES.japanese.qrRedirect, defaultText)).toBeNull();
+  });
+
+  it('has a title for every page route except home and redirect', () => {
+    const collect = (obj: object): string[] => Object.values(obj).flatMap(v => typeof v === 'string' ? [v] : collect(v));
+    const { external, ...internalRoutes } = ROUTES;
+    collect(internalRoutes)
+      .filter(route => route !== ROUTES.japanese.qrRedirect)
+      .forEach(route => expect(getPageTitle(route, defaultText), route).not.toBeNull());
+  });
+
+  it('keeps every title short enough for a phone navbar', () => {
+    const collect = (obj: object): string[] => Object.values(obj).flatMap(v => typeof v === 'string' ? [v] : collect(v));
+    const { external, ...internalRoutes } = ROUTES;
+    [defaultText, es].forEach(content => {
+      collect(internalRoutes).forEach(route => {
+        const title = getPageTitle(route, content) ?? '';
+        expect(title.length, `${route}: "${title}"`).toBeLessThanOrEqual(20);
+      });
+    });
   });
 });
