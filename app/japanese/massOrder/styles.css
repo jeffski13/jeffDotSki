@@ -12,7 +12,7 @@
 }
 
 #japanese-mass-order .mass-order-title {
-    margin: 0;
+    margin: 0 0 1rem;
     font-size: 1.25rem;
     font-weight: bold;
 }

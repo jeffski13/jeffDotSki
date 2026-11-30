@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import "./sectionNav.css";
 
 export type SectionNavItem = {
@@ -53,11 +53,13 @@ type SectionNavProps = {
   inline?: boolean;
   // Hides it while keeping the space it takes up, so the content below doesn't move.
   hidden?: boolean;
+  // Shown to the right of the bar (e.g. a settings button).
+  trailing?: ReactNode;
 };
 
 // A bar for moving through the page: previous/next main section, and a menu of every section and
 // subsection that shows where you are.
-export function SectionNav({ items, inline = false, hidden = false }: SectionNavProps) {
+export function SectionNav({ items, inline = false, hidden = false, trailing }: SectionNavProps) {
   const menuId = useId();
   const ids = useRef(items.map((item) => item.id)).current;
   const current = useCurrentIndex(ids);
@@ -65,7 +67,7 @@ export function SectionNav({ items, inline = false, hidden = false }: SectionNav
   useEffect(() => {
     if (hidden) setOpen(false);
   }, [hidden]);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
 
@@ -110,10 +112,9 @@ export function SectionNav({ items, inline = false, hidden = false }: SectionNav
       className={["mass-section-nav", `mass-section-nav--${inline ? "inline" : "fixed"}`, hidden && "mass-section-nav--hidden"]
         .filter(Boolean)
         .join(" ")}
-      ref={rootRef}
       aria-hidden={hidden || undefined}
     >
-      <nav className="mass-section-nav-bar" aria-label="Mass sections">
+      <nav className="mass-section-nav-bar" aria-label="Mass sections" ref={rootRef}>
         <button
           type="button"
           className="mass-section-nav-btn"
@@ -164,6 +165,7 @@ export function SectionNav({ items, inline = false, hidden = false }: SectionNav
           </ul>
         )}
       </nav>
+      {trailing}
     </div>
   );
 }

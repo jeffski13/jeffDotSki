@@ -1,6 +1,6 @@
 /// <reference types="vitest/globals" />
 /// <reference types="@testing-library/jest-dom" />
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, navItems, isNumberedHeading, isResponseText, splitSpeaker, stripHeadingDashes } from './index';
 import orderOfMass from './order_of_mass';
 import { furiganaToKanji } from '../shared/furiganaText';
@@ -64,6 +64,9 @@ describe('section navigator items', () => {
   });
 });
 
+// The display checkboxes and text size are inside the gear menu next to the section navigator.
+const openSettings = () => fireEvent.click(screen.getByRole('button', { name: 'Display settings' }));
+
 describe('MassOrderPage', () => {
   // Line 1 of the "2. Greeting" subsection.
   const englishLine = orderOfMass.english[0][1][1];
@@ -73,6 +76,7 @@ describe('MassOrderPage', () => {
 
   it('defaults to Furigana and English side by side', () => {
     const { container } = render(<MassOrderPage />);
+    openSettings();
 
     expect(screen.getByLabelText('Furigana')).toBeChecked();
     expect(screen.getByLabelText('Japanese')).not.toBeChecked();
@@ -101,6 +105,7 @@ describe('MassOrderPage', () => {
 
   it('shows the Japanese column without furigana readings when checked', () => {
     const { container } = render(<MassOrderPage />);
+    openSettings();
     fireEvent.click(screen.getByLabelText('Japanese'));
 
     expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(viewCount * 3);
@@ -111,6 +116,7 @@ describe('MassOrderPage', () => {
 
   it('hides the English column when unchecked', () => {
     const { container } = render(<MassOrderPage />);
+    openSettings();
     fireEvent.click(screen.getByLabelText('English'));
 
     expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(viewCount);
@@ -119,6 +125,7 @@ describe('MassOrderPage', () => {
 
   it('interleaves the languages per line in line by line mode', () => {
     const { container } = render(<MassOrderPage />);
+    openSettings();
     fireEvent.click(screen.getByLabelText('Line by line'));
 
     expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(0);
@@ -185,6 +192,7 @@ describe('MassOrderPage', () => {
 
   it('starts each sentence on a new line when checked', () => {
     const { container } = render(<MassOrderPage />);
+    openSettings();
     expect(screen.getByLabelText('New line per sentence')).not.toBeChecked();
     const brCount = () => container.querySelectorAll('.parallel-text-line br:not(.furiganaRuby_linebreak)').length;
     const furiganaBrCount = () => container.querySelectorAll('.furiganaRuby_linebreak').length;
@@ -220,6 +228,7 @@ describe('MassOrderPage', () => {
 
   it('bolds speaker labels in every channel', () => {
     const { container } = render(<MassOrderPage />);
+    openSettings();
     fireEvent.click(screen.getByLabelText('Japanese'));
     fireEvent.click(screen.getByLabelText('New line per sentence'));
     const labelled = (lines: string[]) => lines.filter((l) => splitSpeaker(l)[0]).length;
@@ -270,6 +279,36 @@ describe('MassOrderPage', () => {
     expect(container.querySelectorAll('.mass-section-nav')).toHaveLength(1);
   });
 
+  it('puts the display settings behind a gear to the right of the section navigator', () => {
+    const { container } = render(<MassOrderPage />);
+    // Nothing but the title above the divider.
+    expect(screen.queryByLabelText('Furigana')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Increase text size')).not.toBeInTheDocument();
+    const nav = container.querySelector('.mass-section-nav--inline')!;
+    const gear = screen.getByRole('button', { name: 'Display settings' });
+    expect(nav.lastElementChild).toContainElement(gear);
+    expect(nav.querySelector('nav')!.nextElementSibling).toContainElement(gear);
+
+    openSettings();
+    ['Furigana', 'Japanese', 'English', 'Line by line', 'New line per sentence'].forEach((label) =>
+      expect(screen.getByLabelText(label)).toBeInTheDocument(),
+    );
+    expect(screen.getByLabelText('Increase text size')).toBeInTheDocument();
+  });
+
+  it('keeps the gear in the fixed navigator once scrolled', () => {
+    const { container } = render(<MassOrderPage />);
+    Object.defineProperty(window, 'scrollY', { value: 500, writable: true, configurable: true });
+    act(() => window.dispatchEvent(new Event('scroll')));
+    const fixed = container.querySelector('.mass-section-nav--fixed') as HTMLElement;
+    const gear = within(fixed).getByRole('button', { name: 'Display settings' });
+    fireEvent.click(gear);
+    fireEvent.click(within(fixed).getByLabelText('English'));
+    expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(viewCount);
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
+    act(() => window.dispatchEvent(new Event('scroll')));
+  });
+
   it('adds a fixed section navigator and back-to-top button once scrolled', () => {
     const { container } = render(<MassOrderPage />);
     expect(container.querySelector('.mass-section-nav--fixed')).toBeNull();
@@ -294,6 +333,7 @@ describe('MassOrderPage', () => {
 
   it('remembers display settings and text size across reloads', () => {
     const first = render(<MassOrderPage />);
+    openSettings();
     fireEvent.click(screen.getByLabelText('Japanese'));
     fireEvent.click(screen.getByLabelText('Increase text size'));
 
@@ -308,6 +348,7 @@ describe('MassOrderPage', () => {
 
     first.unmount();
     const second = render(<MassOrderPage />);
+    openSettings();
     expect(screen.getByLabelText('Japanese')).toBeChecked();
     expect(screen.getByText('18px')).toBeInTheDocument();
     second.container.querySelectorAll('.parallel-text').forEach((view) => {

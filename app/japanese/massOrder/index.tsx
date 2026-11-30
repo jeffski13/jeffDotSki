@@ -6,9 +6,10 @@ import { useShowScrollTop, ScrollTopButton } from "../shared/scrollTopButton";
 import { usePersistedBooleanSettings } from "../shared/persistedSettings";
 import { renderFuriganaText } from "../shared/furiganaRuby";
 import { furiganaToKanji } from "../shared/furiganaText";
-import { ParallelTextControls, ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel } from "../shared/parallelText";
+import { ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel, type ParallelTextOption } from "../shared/parallelText";
 import { renderLines, splitEnglishSentences, splitJapaneseSentences } from "./sentenceBreaks";
 import { SectionNav, type SectionNavItem } from "./sectionNav";
+import { DisplaySettingsMenu } from "./displaySettingsMenu";
 import "./styles.css";
 
 export const DISPLAY_SETTINGS_KEY = "massOrder.displaySettings";
@@ -132,27 +133,27 @@ export default function MassOrderPage() {
     return channels;
   }, [showFurigana, showJp, showEnglish, sentenceBreaks]);
 
+  const displayOptions: ParallelTextOption[] = [
+    { id: "show-furigana", label: "Furigana", checked: showFurigana, onChange: setSetting("showFurigana") },
+    { id: "show-jp", label: "Japanese", checked: showJp, onChange: setSetting("showJp") },
+    { id: "show-english", label: "English", checked: showEnglish, onChange: setSetting("showEnglish") },
+    { id: "line-by-line", label: "Line by line", checked: lineByLine, onChange: setSetting("lineByLine") },
+    { id: "sentence-breaks", label: "Separate Sentences", checked: sentenceBreaks, onChange: setSetting("sentenceBreaks") },
+  ];
+  // The display checkboxes and text size live behind a gear to the right of each section navigator.
+  const settingsMenu = (hidden: boolean) => (
+    <DisplaySettingsMenu options={displayOptions} fontSize={fontSize} onFontSizeChange={setFontSize} hidden={hidden} />
+  );
+
   return (
     <div id="japanese-mass-order">
       <Container fluid>
-        <ParallelTextControls
-          leading={
-            <h1 className="mass-order-title">
-              <span lang="ja">ミサの式次第</span> <span className="mass-order-title-en">Order of Mass</span>
-            </h1>
-          }
-          options={[
-            { id: "show-furigana", label: "Furigana", checked: showFurigana, onChange: setSetting("showFurigana") },
-            { id: "show-jp", label: "Japanese", checked: showJp, onChange: setSetting("showJp") },
-            { id: "show-english", label: "English", checked: showEnglish, onChange: setSetting("showEnglish") },
-            { id: "line-by-line", label: "Line by line", checked: lineByLine, onChange: setSetting("lineByLine") },
-            { id: "sentence-breaks", label: "New line per sentence", checked: sentenceBreaks, onChange: setSetting("sentenceBreaks") },
-          ]}
-          fontSize={fontSize}
-          onFontSizeChange={setFontSize}
-        />
+        <h1 className="mass-order-title">
+          <span lang="ja">ミサの式次第</span> <span className="mass-order-title-en">Order of Mass</span>
+        </h1>
+        <hr className="japanese-controls-divider" />
         {/* Hidden (keeping its space) while the fixed navigator below is shown. */}
-        <SectionNav items={navItems} inline hidden={showScrollTop} />
+        <SectionNav items={navItems} inline hidden={showScrollTop} trailing={settingsMenu(showScrollTop)} />
         {sections.map((subsections, s) => (
           <section key={s} id={sectionId(s)} className="mass-order-section">
             {s > 0 && <hr className="mass-order-section-divider" />}
@@ -174,7 +175,7 @@ export default function MassOrderPage() {
       </Container>
 
       {/* Like the back-to-top button, the section navigator appears once you start scrolling. */}
-      {showScrollTop && <SectionNav items={navItems} />}
+      {showScrollTop && <SectionNav items={navItems} trailing={settingsMenu(false)} />}
       {showScrollTop && <ScrollTopButton floating />}
     </div>
   );
