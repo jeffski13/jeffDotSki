@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 /// <reference types="@testing-library/jest-dom" />
 import { render, screen, fireEvent } from '@testing-library/react';
-import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, isResponseText, stripHeadingDashes } from './index';
+import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, isNumberedHeading, isResponseText, stripHeadingDashes } from './index';
 import orderOfMass from './order_of_mass';
 import { furiganaToKanji } from '../shared/furiganaText';
 
@@ -139,6 +139,20 @@ describe('MassOrderPage', () => {
     sectionsEl.slice(1).forEach((section) => {
       expect(section.firstElementChild).toHaveClass('mass-order-section-divider');
     });
+  });
+
+  it('enlarges only numbered subsection headings', () => {
+    expect(isNumberedHeading('7 第一（だいいち）朗読（ろうどく）')).toBe(true);
+    expect(isNumberedHeading('7. First Reading')).toBe(true);
+    expect(isNumberedHeading('Sign of the Cross')).toBe(false);
+
+    const { container } = render(<MassOrderPage />);
+    const numbered = allFurigana.filter((l) => l.startsWith('---') && isNumberedHeading(stripHeadingDashes(l))).length;
+    expect(numbered).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.mass-order-numbered-heading')).toHaveLength(numbered * 2);
+    expect(screen.getByText('7. First Reading')).toHaveClass('mass-order-numbered-heading');
+    expect(screen.getByText('Sign of the Cross')).not.toHaveClass('mass-order-numbered-heading');
+    expect(screen.getByText('THE LITURGY OF THE WORD')).not.toHaveClass('mass-order-numbered-heading');
   });
 
   it('detects congregation response prefixes', () => {

@@ -27,6 +27,12 @@
     font-weight: bold;
 }
 
+/* Numbered subsection headings (e.g. "7 第一朗読") are bold and slightly larger than body text. */
+#japanese-mass-order .parallel-text .mass-order-numbered-heading {
+    font-size: 1.15em;
+    font-weight: bold;
+}
+
 /* Headings no longer have dashes to cut off, so let them wrap on small screens. */
 @media (max-width: 576px) {
     #japanese-mass-order .parallel-text .parallel-text-separator {

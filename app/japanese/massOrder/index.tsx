@@ -26,6 +26,9 @@ type Line = { furigana: string; english: string; heading?: "section" | "subsecti
 
 // Lines spoken by the congregation ("会：" / "A:" / "R:") get a tinted background.
 const RESPONSE_PREFIXES = ["会：", "A:", "R:"];
+// Numbered subsection headings (e.g. "7 第一朗読" / "7. First Reading") are shown slightly larger.
+export const isNumberedHeading = (text: string) => /^\d/.test(text);
+
 export const isResponseText = (text: string) => RESPONSE_PREFIXES.some((prefix) => text.startsWith(prefix));
 
 // The first line of each section (e.g. "THE LITURGY OF THE WORD") is the section heading; other
@@ -47,6 +50,9 @@ const sections: Line[][][] = orderOfMass.furigana.map((subsections, s) =>
 const isSeparator = (line: Line) => line.heading !== undefined;
 const lineClassName = (line: Line) => {
   if (line.heading === "section") return "mass-order-section-heading";
+  if (line.heading && (isNumberedHeading(line.furigana) || isNumberedHeading(line.english))) {
+    return "mass-order-numbered-heading";
+  }
   if (line.response) return "mass-order-response";
   return undefined;
 };
