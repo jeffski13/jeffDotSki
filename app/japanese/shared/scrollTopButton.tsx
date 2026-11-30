@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import './scrollTopButton.css';
 
 // Tracks whether the page has been scrolled past `threshold`, for showing/hiding a "back to top" control.
-export function useShowScrollTop(threshold: number = 300): boolean {
+export function useShowScrollTop(threshold: number = 90): boolean {
   const [show, setShow] = useState(false);
 
   useEffect(() => {

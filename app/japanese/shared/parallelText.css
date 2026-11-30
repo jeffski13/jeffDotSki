@@ -41,6 +41,25 @@
     min-height: 1.6em;
 }
 
+/* alignLines: once the columns sit side by side (Bootstrap md), the columns' lines become cells of
+   one grid, filled column by column with one row per line, so each row is as tall as its tallest
+   line and every line starts at the same height across columns. */
+@media (min-width: 768px) {
+    .parallel-text .parallel-text-columns--aligned {
+        display: grid;
+        grid-auto-flow: column;
+        grid-template-rows: repeat(var(--parallel-text-rows), auto);
+        grid-auto-columns: minmax(0, 1fr);
+        column-gap: var(--bs-gutter-x, 1.5rem);
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .parallel-text .parallel-text-columns--aligned > .parallel-text-column {
+        display: contents;
+    }
+}
+
 [data-bs-theme="light"] .parallel-text .parallel-text-line {
     color: #333;
 }

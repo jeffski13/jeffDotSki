@@ -1,5 +1,5 @@
 #japanese-mass-order {
-    padding-top: 20px;
+    /* padding-top makes room for the fixed section navigator (see sectionNav.css). */
     padding-bottom: 2rem;
 }
 
@@ -12,11 +12,65 @@
 }
 
 #japanese-mass-order .mass-order-title {
-    margin: 0;
+    margin: 0 0 1rem;
     font-size: 1.25rem;
     font-weight: bold;
 }
 
 #japanese-mass-order .mass-order-title-en {
     font-weight: normal;
+}
+
+/* Section headings (e.g. "ことばの典礼") are larger than the numbered subsection headings. */
+#japanese-mass-order .parallel-text .mass-order-section-heading {
+    font-size: 1.4em;
+    font-weight: 600; /* semi-bold: lighter than the bold speaker labels */
+}
+
+/* Numbered subsection headings (e.g. "7 第一朗読") are semi-bold and slightly larger than body text. */
+#japanese-mass-order .parallel-text .mass-order-numbered-heading {
+    font-size: 1.15em;
+    font-weight: 600; /* semi-bold: lighter than the bold speaker labels */
+}
+
+/* Headings no longer have dashes to cut off, so let them wrap on small screens. */
+@media (max-width: 576px) {
+    #japanese-mass-order .parallel-text .parallel-text-separator {
+        max-width: none;
+        white-space: normal;
+    }
+}
+
+#japanese-mass-order .mass-order-section-divider {
+    margin: 1.5rem 0 1rem;
+    border: 0;
+    border-top: 2px solid;
+    opacity: 1;
+}
+
+[data-bs-theme="light"] #japanese-mass-order .mass-order-section-divider {
+    border-top-color: #212529;
+}
+
+[data-bs-theme="dark"] #japanese-mass-order .mass-order-section-divider {
+    border-top-color: #f8f9fa;
+}
+
+/* Congregation responses ("会：" / "A:" / "R:") get a slightly different background. */
+#japanese-mass-order .parallel-text .mass-order-response {
+    border-radius: 4px;
+    padding: 0 0.25rem;
+}
+
+[data-bs-theme="light"] #japanese-mass-order .parallel-text .mass-order-response {
+    background-color: rgba(13, 110, 253, 0.07);
+}
+
+[data-bs-theme="dark"] #japanese-mass-order .parallel-text .mass-order-response {
+    background-color: rgba(110, 168, 254, 0.1);
+}
+
+/* Speaker labels ("司：" / "P:"). */
+#japanese-mass-order .mass-order-speaker {
+    font-weight: bold;
 }
