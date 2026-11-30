@@ -43,6 +43,11 @@
     .mass-section-nav-bar {
         flex-basis: 24rem;
     }
+
+    /* The title (desktop only) sits beside the navigator, so no room needs to be reserved above it. */
+    #japanese-mass-order {
+        padding-top: 0.75rem;
+    }
 }
 
 /* Medium screens (desktop up to Bootstrap's "md" breakpoint): navigator and settings sit on the right. */

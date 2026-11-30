@@ -148,7 +148,7 @@ export default function MassOrderPage() {
         <h1 className="mass-order-title desktop-view">
           <span lang="ja">ミサの式次第</span> <span className="mass-order-title-en">Order of Mass</span>
         </h1>
-        <hr className="japanese-controls-divider" />
+        <hr className="japanese-controls-divider desktop-view" />
         {sections.map((subsections, s) => (
           <section key={s} id={sectionId(s)} className="mass-order-section">
             {s > 0 && <hr className="mass-order-section-divider" />}
