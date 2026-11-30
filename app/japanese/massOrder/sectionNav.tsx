@@ -49,24 +49,17 @@ const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({
 
 type SectionNavProps = {
   items: SectionNavItem[];
-  // Places it in the page flow (e.g. under the controls) instead of fixed to the top of the screen.
-  inline?: boolean;
-  // Hides it while keeping the space it takes up, so the content below doesn't move.
-  hidden?: boolean;
   // Shown to the right of the bar (e.g. a settings button).
   trailing?: ReactNode;
 };
 
-// A bar for moving through the page: previous/next main section, and a menu of every section and
-// subsection that shows where you are.
-export function SectionNav({ items, inline = false, hidden = false, trailing }: SectionNavProps) {
+// A bar fixed to the top of the screen for moving through the page: previous/next main section, and
+// a menu of every section and subsection that shows where you are.
+export function SectionNav({ items, trailing }: SectionNavProps) {
   const menuId = useId();
   const ids = useRef(items.map((item) => item.id)).current;
   const current = useCurrentIndex(ids);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (hidden) setOpen(false);
-  }, [hidden]);
   const rootRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
@@ -108,12 +101,7 @@ export function SectionNav({ items, inline = false, hidden = false, trailing }: 
   const sectionItem = items[currentSection];
 
   return (
-    <div
-      className={["mass-section-nav", `mass-section-nav--${inline ? "inline" : "fixed"}`, hidden && "mass-section-nav--hidden"]
-        .filter(Boolean)
-        .join(" ")}
-      aria-hidden={hidden || undefined}
-    >
+    <div className="mass-section-nav">
       <nav className="mass-section-nav-bar" aria-label="Mass sections" ref={rootRef}>
         <button
           type="button"

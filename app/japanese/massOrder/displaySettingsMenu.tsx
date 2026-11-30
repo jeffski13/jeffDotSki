@@ -30,20 +30,14 @@ type DisplaySettingsMenuProps = {
   options: ParallelTextOption[];
   fontSize: number;
   onFontSizeChange: (size: number) => void;
-  // Closes the panel, e.g. while the menu is hidden.
-  hidden?: boolean;
 };
 
 // A gear button that opens a panel with the display checkboxes and the text size control.
-export function DisplaySettingsMenu({ options, fontSize, onFontSizeChange, hidden = false }: DisplaySettingsMenuProps) {
+export function DisplaySettingsMenu({ options, fontSize, onFontSizeChange }: DisplaySettingsMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-
-  useEffect(() => {
-    if (hidden) setOpen(false);
-  }, [hidden]);
 
   useEffect(() => {
     if (!open) return;

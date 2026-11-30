@@ -1,5 +1,5 @@
 #japanese-mass-order {
-    padding-top: 20px;
+    /* padding-top makes room for the fixed section navigator (see sectionNav.css). */
     padding-bottom: 2rem;
 }
 

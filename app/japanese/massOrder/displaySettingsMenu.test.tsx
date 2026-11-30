@@ -3,7 +3,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { DisplaySettingsMenu } from './displaySettingsMenu';
 
-const setup = (hidden = false) => {
+const setup = () => {
   const onFurigana = vi.fn();
   const onFontSizeChange = vi.fn();
   const props = {
@@ -14,10 +14,8 @@ const setup = (hidden = false) => {
     fontSize: 16,
     onFontSizeChange,
   };
-  const utils = render(<DisplaySettingsMenu {...props} hidden={hidden} />);
-  const rerender = (next: Partial<typeof props> & { hidden?: boolean }) =>
-    utils.rerender(<DisplaySettingsMenu {...props} {...next} />);
-  return { ...utils, rerender, onFurigana, onFontSizeChange };
+  const utils = render(<DisplaySettingsMenu {...props} />);
+  return { ...utils, onFurigana, onFontSizeChange };
 };
 const gear = () => screen.getByRole('button', { name: 'Display settings' });
 
@@ -64,13 +62,6 @@ describe('DisplaySettingsMenu', () => {
     fireEvent.pointerDown(screen.getByLabelText('Furigana'));
     expect(screen.getByRole('group', { name: 'Display settings' })).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
-    expect(screen.queryByRole('group', { name: 'Display settings' })).not.toBeInTheDocument();
-  });
-
-  it('closes when hidden', () => {
-    const { rerender } = setup();
-    fireEvent.click(gear());
-    rerender({ hidden: true });
     expect(screen.queryByRole('group', { name: 'Display settings' })).not.toBeInTheDocument();
   });
 

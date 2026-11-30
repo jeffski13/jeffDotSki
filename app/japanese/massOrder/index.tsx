@@ -140,10 +140,6 @@ export default function MassOrderPage() {
     { id: "line-by-line", label: "Line by line", checked: lineByLine, onChange: setSetting("lineByLine") },
     { id: "sentence-breaks", label: "Separate Sentences", checked: sentenceBreaks, onChange: setSetting("sentenceBreaks") },
   ];
-  // The display checkboxes and text size live behind a gear to the right of each section navigator.
-  const settingsMenu = (hidden: boolean) => (
-    <DisplaySettingsMenu options={displayOptions} fontSize={fontSize} onFontSizeChange={setFontSize} hidden={hidden} />
-  );
 
   return (
     <div id="japanese-mass-order">
@@ -152,8 +148,6 @@ export default function MassOrderPage() {
           <span lang="ja">ミサの式次第</span> <span className="mass-order-title-en">Order of Mass</span>
         </h1>
         <hr className="japanese-controls-divider" />
-        {/* Hidden (keeping its space) while the fixed navigator below is shown. */}
-        <SectionNav items={navItems} inline hidden={showScrollTop} trailing={settingsMenu(showScrollTop)} />
         {sections.map((subsections, s) => (
           <section key={s} id={sectionId(s)} className="mass-order-section">
             {s > 0 && <hr className="mass-order-section-divider" />}
@@ -174,8 +168,11 @@ export default function MassOrderPage() {
         ))}
       </Container>
 
-      {/* Like the back-to-top button, the section navigator appears once you start scrolling. */}
-      {showScrollTop && <SectionNav items={navItems} trailing={settingsMenu(false)} />}
+      {/* Always at the top of the screen; the display checkboxes and text size are behind its gear. */}
+      <SectionNav
+        items={navItems}
+        trailing={<DisplaySettingsMenu options={displayOptions} fontSize={fontSize} onFontSizeChange={setFontSize} />}
+      />
       {showScrollTop && <ScrollTopButton floating />}
     </div>
   );

@@ -1,6 +1,6 @@
 /// <reference types="vitest/globals" />
 /// <reference types="@testing-library/jest-dom" />
-import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, navItems, isNumberedHeading, isResponseText, splitSpeaker, stripHeadingDashes } from './index';
 import orderOfMass from './order_of_mass';
 import { furiganaToKanji } from '../shared/furiganaText';
@@ -193,13 +193,13 @@ describe('MassOrderPage', () => {
   it('starts each sentence on a new line when checked', () => {
     const { container } = render(<MassOrderPage />);
     openSettings();
-    expect(screen.getByLabelText('New line per sentence')).not.toBeChecked();
+    expect(screen.getByLabelText('Separate Sentences')).not.toBeChecked();
     const brCount = () => container.querySelectorAll('.parallel-text-line br:not(.furiganaRuby_linebreak)').length;
     const furiganaBrCount = () => container.querySelectorAll('.furiganaRuby_linebreak').length;
     expect(brCount()).toBe(0);
     expect(furiganaBrCount()).toBe(0);
 
-    fireEvent.click(screen.getByLabelText('New line per sentence'));
+    fireEvent.click(screen.getByLabelText('Separate Sentences'));
     fireEvent.click(screen.getByLabelText('Japanese'));
     expect(furiganaBrCount()).toBeGreaterThan(0);
     // The kanji column breaks in the same places as the furigana column.
@@ -230,7 +230,7 @@ describe('MassOrderPage', () => {
     const { container } = render(<MassOrderPage />);
     openSettings();
     fireEvent.click(screen.getByLabelText('Japanese'));
-    fireEvent.click(screen.getByLabelText('New line per sentence'));
+    fireEvent.click(screen.getByLabelText('Separate Sentences'));
     const labelled = (lines: string[]) => lines.filter((l) => splitSpeaker(l)[0]).length;
     const jpLabelled = labelled(allFurigana);
     expect(jpLabelled).toBeGreaterThan(0);
@@ -272,63 +272,43 @@ describe('MassOrderPage', () => {
     });
   });
 
-  it('shows a section navigator under the controls divider', () => {
+  it('always shows one section navigator with the gear to its right', () => {
     const { container } = render(<MassOrderPage />);
-    const divider = container.querySelector('.japanese-controls-divider')!;
-    expect(divider.nextElementSibling).toHaveClass('mass-section-nav', 'mass-section-nav--inline');
-    expect(container.querySelectorAll('.mass-section-nav')).toHaveLength(1);
+    const scroll = (y: number) => {
+      Object.defineProperty(window, 'scrollY', { value: y, writable: true, configurable: true });
+      act(() => window.dispatchEvent(new Event('scroll')));
+    };
+    const check = () => {
+      const navs = container.querySelectorAll('.mass-section-nav');
+      expect(navs).toHaveLength(1);
+      const gear = screen.getByRole('button', { name: 'Display settings' });
+      expect(navs[0].querySelector('nav')!.nextElementSibling).toContainElement(gear);
+    };
+    check();
+    // The navigator isn't part of the page content, which starts with the title.
+    expect(container.querySelector('.container-fluid')!.firstElementChild).toHaveClass('mass-order-title');
+    expect(container.querySelector('.container-fluid .mass-section-nav')).toBeNull();
+    expect(screen.queryByLabelText('Scroll to top')).not.toBeInTheDocument();
+
+    scroll(500);
+    check();
+    expect(screen.getByLabelText('Scroll to top')).toBeInTheDocument();
+    scroll(0);
+    check();
   });
 
-  it('puts the display settings behind a gear to the right of the section navigator', () => {
+  it('puts the display settings behind the gear', () => {
     const { container } = render(<MassOrderPage />);
-    // Nothing but the title above the divider.
     expect(screen.queryByLabelText('Furigana')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Increase text size')).not.toBeInTheDocument();
-    const nav = container.querySelector('.mass-section-nav--inline')!;
-    const gear = screen.getByRole('button', { name: 'Display settings' });
-    expect(nav.lastElementChild).toContainElement(gear);
-    expect(nav.querySelector('nav')!.nextElementSibling).toContainElement(gear);
 
     openSettings();
-    ['Furigana', 'Japanese', 'English', 'Line by line', 'New line per sentence'].forEach((label) =>
+    ['Furigana', 'Japanese', 'English', 'Line by line', 'Separate Sentences'].forEach((label) =>
       expect(screen.getByLabelText(label)).toBeInTheDocument(),
     );
     expect(screen.getByLabelText('Increase text size')).toBeInTheDocument();
-  });
-
-  it('keeps the gear in the fixed navigator once scrolled', () => {
-    const { container } = render(<MassOrderPage />);
-    Object.defineProperty(window, 'scrollY', { value: 500, writable: true, configurable: true });
-    act(() => window.dispatchEvent(new Event('scroll')));
-    const fixed = container.querySelector('.mass-section-nav--fixed') as HTMLElement;
-    const gear = within(fixed).getByRole('button', { name: 'Display settings' });
-    fireEvent.click(gear);
-    fireEvent.click(within(fixed).getByLabelText('English'));
+    fireEvent.click(screen.getByLabelText('English'));
     expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(viewCount);
-    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
-    act(() => window.dispatchEvent(new Event('scroll')));
-  });
-
-  it('adds a fixed section navigator and back-to-top button once scrolled', () => {
-    const { container } = render(<MassOrderPage />);
-    expect(container.querySelector('.mass-section-nav--fixed')).toBeNull();
-    expect(screen.queryByLabelText('Scroll to top')).not.toBeInTheDocument();
-
-    Object.defineProperty(window, 'scrollY', { value: 500, writable: true, configurable: true });
-    act(() => window.dispatchEvent(new Event('scroll')));
-    expect(container.querySelector('.mass-section-nav--fixed')).not.toBeNull();
-    expect(screen.getByLabelText('Scroll to top')).toBeInTheDocument();
-    // The inline navigator is hidden but stays in place, so the content doesn't move.
-    const inline = container.querySelector('.mass-section-nav--inline')!;
-    expect(inline).toHaveClass('mass-section-nav--hidden');
-    expect(inline).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelector('.japanese-controls-divider')!.nextElementSibling).toBe(inline);
-
-    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
-    act(() => window.dispatchEvent(new Event('scroll')));
-    expect(container.querySelector('.mass-section-nav--fixed')).toBeNull();
-    expect(inline).not.toHaveClass('mass-section-nav--hidden');
-    expect(inline).not.toHaveAttribute('aria-hidden');
   });
 
   it('remembers display settings and text size across reloads', () => {

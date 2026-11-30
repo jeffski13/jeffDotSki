@@ -61,33 +61,25 @@ describe('findCurrentIndex', () => {
 });
 
 describe('SectionNav', () => {
-  it('is fixed by default and can be placed inline', () => {
-    const { container, rerender } = render(<SectionNav items={items} />);
-    expect(container.firstElementChild).toHaveClass('mass-section-nav--fixed');
-    rerender(<SectionNav items={items} inline />);
-    expect(container.firstElementChild).toHaveClass('mass-section-nav--inline');
+  it('shows trailing content to the right of the bar', () => {
+    const { container } = render(<SectionNav items={items} trailing={<button type="button">Gear</button>} />);
+    const root = container.firstElementChild!;
+    expect(root).toHaveClass('mass-section-nav');
+    expect(root.firstElementChild!.tagName).toBe('NAV');
+    expect(root.lastElementChild).toBe(screen.getByRole('button', { name: 'Gear' }));
   });
 
-  it('can be hidden while keeping its place, closing its menu', () => {
-    const { container, rerender } = render(<SectionNav items={items} inline />);
+  it('closes its menu when the trailing content is tapped', () => {
+    render(<SectionNav items={items} trailing={<button type="button">Gear</button>} />);
     fireEvent.click(screen.getByRole('button', { name: /^Sections/ }));
-    expect(screen.getByRole('list')).toBeInTheDocument();
-
-    rerender(<SectionNav items={items} inline hidden />);
-    const nav = container.firstElementChild!;
-    expect(nav).toHaveClass('mass-section-nav--inline', 'mass-section-nav--hidden');
-    expect(nav).toHaveAttribute('aria-hidden', 'true');
-    expect(nav.querySelector('ul')).toBeNull();
-
-    rerender(<SectionNav items={items} inline />);
-    expect(nav).not.toHaveClass('mass-section-nav--hidden');
-    expect(nav.querySelector('ul')).toBeNull();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Gear' }));
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('gives each navigator its own menu id', () => {
     render(
       <>
-        <SectionNav items={items} inline />
+        <SectionNav items={items} />
         <SectionNav items={items} />
       </>,
     );

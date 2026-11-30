@@ -1,34 +1,24 @@
-/* Height of the site's fixed top NavBar (matches .webpagecontent's padding-top in app/styles.css). */
 #japanese-mass-order {
+    /* Height of the site's fixed top NavBar (matches .webpagecontent's padding-top in app/styles.css). */
     --site-navbar-height: 55px;
+    /* Gap above the section navigator and its height (the bar's 2.75rem + padding and border). */
+    --section-nav-top-gap: 0.5rem;
+    --section-nav-height: 3.25rem;
+    /* Leave room at the top of the page so the fixed navigator doesn't cover the title. */
+    padding-top: calc(var(--section-nav-top-gap) + var(--section-nav-height) + 1rem);
 }
 
+/* Always fixed just below the site's top NavBar. */
 .mass-section-nav {
+    position: fixed;
+    top: calc(var(--site-navbar-height) + var(--section-nav-top-gap));
+    left: 0.75rem;
+    right: 0.75rem;
+    z-index: 1000;
     display: flex;
     justify-content: center;
     align-items: stretch;
     gap: 0.5rem;
-}
-
-/* In the page, right below the controls divider. */
-.mass-section-nav--inline {
-    position: relative;
-    z-index: 999;
-    margin-bottom: 1rem;
-}
-
-/* Invisible (and out of tab order) but still taking up its space. */
-.mass-section-nav--hidden {
-    visibility: hidden;
-}
-
-/* Fixed just below the site's top NavBar (shown once the page is scrolled, like the back-to-top button). */
-.mass-section-nav--fixed {
-    position: fixed;
-    top: calc(var(--site-navbar-height) + 0.5rem);
-    left: 0.75rem;
-    right: 0.75rem;
-    z-index: 1000;
     pointer-events: none;
 }
 
@@ -130,7 +120,7 @@
 /* A heading that was scrolled to lands just below the site NavBar and the fixed navigator. */
 #japanese-mass-order .mass-order-section,
 #japanese-mass-order .mass-order-subsection {
-    scroll-margin-top: calc(var(--site-navbar-height) + 4.5rem);
+    scroll-margin-top: calc(var(--site-navbar-height) + var(--section-nav-top-gap) + var(--section-nav-height) + 1rem);
 }
 
 [data-bs-theme="light"] .mass-section-nav-bar,
