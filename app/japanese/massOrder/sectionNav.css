@@ -34,6 +34,7 @@
     border-radius: 10px;
     border: 1px solid;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     pointer-events: auto;
 }
@@ -47,6 +48,39 @@
     /* The title (desktop only) sits beside the navigator, so no room needs to be reserved above it. */
     #japanese-mass-order {
         padding-top: 0.75rem;
+    }
+}
+
+/* Mobile: a full-width frosted strip behind the navigator blurs the text scrolling under it.
+   It's a pseudo-element (not a backdrop-filter on .mass-section-nav itself) so the bar's own
+   backdrop-filter still sees the page instead of being cut off by an ancestor's filter. */
+@media (max-width: 600px) {
+    .mass-section-nav::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: calc(-1 * var(--section-nav-top-gap));
+        bottom: -0.5rem;
+        left: -0.75rem;
+        right: -0.75rem;
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+    }
+
+    [data-bs-theme="light"] .mass-section-nav::before {
+        background: rgba(255, 255, 255, 0.4);
+    }
+
+    [data-bs-theme="dark"] .mass-section-nav::before {
+        background: rgba(33, 37, 41, 0.4);
+    }
+
+    [data-bs-theme="light"] .mass-section-nav-bar {
+        background: rgba(255, 255, 255, 0.75);
+    }
+
+    [data-bs-theme="dark"] .mass-section-nav-bar {
+        background: rgba(43, 47, 66, 0.75);
     }
 }
 
