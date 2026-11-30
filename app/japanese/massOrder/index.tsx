@@ -19,11 +19,27 @@ const DEFAULT_DISPLAY_SETTINGS = {
   lineByLine: false,
 };
 
-const sections = orderOfMass.furigana.map((subsections, s) =>
-  subsections.map((furigana, sub) => zipLines({ furigana, english: orderOfMass.english[s][sub] })),
+// Removes the "------------" around a heading so only its text is shown.
+export const stripHeadingDashes = (text: string) => text.replace(/^-+|-+$/g, "").trim();
+
+type Line = { furigana: string; english: string; heading?: "section" | "subsection" };
+
+// The first line of each section (e.g. "THE LITURGY OF THE WORD") is the section heading; other
+// dashed lines are subsection headings (e.g. "7. First Reading").
+const sections: Line[][][] = orderOfMass.furigana.map((subsections, s) =>
+  subsections.map((furigana, sub) =>
+    zipLines({ furigana, english: orderOfMass.english[s][sub] }).map((line, idx): Line => {
+      if (!isSeparatorLine(line.furigana) && !isSeparatorLine(line.english)) return line;
+      return {
+        furigana: stripHeadingDashes(line.furigana),
+        english: stripHeadingDashes(line.english),
+        heading: sub === 0 && idx === 0 ? "section" : "subsection",
+      };
+    }),
+  ),
 );
-type Line = (typeof sections)[number][number][number];
-const isSeparator = (line: Line) => isSeparatorLine(line.furigana) || isSeparatorLine(line.english);
+const isSeparator = (line: Line) => line.heading !== undefined;
+const lineClassName = (line: Line) => (line.heading === "section" ? "mass-order-section-heading" : undefined);
 
 export default function MassOrderPage() {
   const [displaySettings, setDisplaySettings] = usePersistedBooleanSettings(DISPLAY_SETTINGS_KEY, DEFAULT_DISPLAY_SETTINGS);
@@ -68,6 +84,7 @@ export default function MassOrderPage() {
         />
         {sections.map((subsections, s) => (
           <section key={s} className="mass-order-section">
+            {s > 0 && <hr className="mass-order-section-divider" />}
             {subsections.map((lines, sub) => (
               <ParallelTextView
                 key={sub}
@@ -76,6 +93,7 @@ export default function MassOrderPage() {
                 lineByLine={lineByLine}
                 fontSize={fontSize}
                 isSeparator={isSeparator}
+                lineClassName={lineClassName}
               />
             ))}
           </section>

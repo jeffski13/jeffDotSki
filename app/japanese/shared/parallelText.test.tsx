@@ -98,6 +98,27 @@ describe('ParallelTextView', () => {
     separators.forEach((p) => expect(p.textContent).toBe('---A---'));
   });
 
+  it('adds extra line class names in both layouts', () => {
+    const lineClassName = (line: Line) => (isSeparator(line) ? 'big-heading' : undefined);
+    for (const lineByLine of [false, true]) {
+      const { container, unmount } = render(
+        <ParallelTextView
+          lines={lines}
+          channels={channels}
+          lineByLine={lineByLine}
+          fontSize={16}
+          isSeparator={isSeparator}
+          lineClassName={lineClassName}
+        />
+      );
+      const headings = container.querySelectorAll('.big-heading');
+      expect(headings).toHaveLength(2);
+      headings.forEach((p) => expect(p).toHaveClass('parallel-text-line', 'parallel-text-separator'));
+      expect(container.querySelectorAll('.parallel-text-line:not(.big-heading)')).toHaveLength(2);
+      unmount();
+    }
+  });
+
   it('applies the font size', () => {
     const { container } = render(
       <ParallelTextView lines={lines} channels={channels} lineByLine={false} fontSize={22} />

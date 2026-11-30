@@ -20,3 +20,22 @@
 #japanese-mass-order .mass-order-title-en {
     font-weight: normal;
 }
+
+/* Section headings (e.g. "ことばの典礼") are larger than the numbered subsection headings. */
+#japanese-mass-order .parallel-text .mass-order-section-heading {
+    font-size: 1.4em;
+    font-weight: bold;
+}
+
+/* Headings no longer have dashes to cut off, so let them wrap on small screens. */
+@media (max-width: 576px) {
+    #japanese-mass-order .parallel-text .parallel-text-separator {
+        max-width: none;
+        white-space: normal;
+    }
+}
+
+#japanese-mass-order .mass-order-section-divider {
+    margin: 1.5rem 0 1rem;
+    opacity: 0.4;
+}

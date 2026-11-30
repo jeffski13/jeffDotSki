@@ -1,13 +1,14 @@
 /// <reference types="vitest/globals" />
 /// <reference types="@testing-library/jest-dom" />
 import { render, screen, fireEvent } from '@testing-library/react';
-import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY } from './index';
+import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, stripHeadingDashes } from './index';
 import orderOfMass from './order_of_mass';
 import { furiganaToKanji } from '../shared/furiganaText';
 
 const lineTexts = (el: Element) => Array.from(el.querySelectorAll('.parallel-text-line')).map((p) => p.textContent);
 const allFurigana = orderOfMass.furigana.flat(2);
 const allEnglish = orderOfMass.english.flat(2);
+const displayedEnglish = allEnglish.map((line) => (line.startsWith('---') ? stripHeadingDashes(line) : line));
 const subsectionsFurigana = orderOfMass.furigana.flat();
 const sectionCount = orderOfMass.furigana.length;
 const viewCount = subsectionsFurigana.length;
@@ -67,7 +68,7 @@ describe('MassOrderPage', () => {
       expect(col.querySelectorAll('.parallel-text-line')).toHaveLength(subsectionsFurigana[v].length);
     });
     expect(channelColumns(container, 0)[1].querySelectorAll('ruby').length).toBeGreaterThan(0);
-    expect(channelColumns(container, 1).flatMap(lineTexts)).toEqual(allEnglish);
+    expect(channelColumns(container, 1).flatMap(lineTexts)).toEqual(displayedEnglish);
   });
 
   it('shows the Japanese column without furigana readings when checked', () => {
@@ -105,6 +106,39 @@ describe('MassOrderPage', () => {
     const { container } = render(<MassOrderPage />);
     const separatorCount = allFurigana.filter((l) => l.startsWith('---')).length;
     expect(container.querySelectorAll('.parallel-text-separator')).toHaveLength(separatorCount * 2);
+  });
+
+  it('shows headings without dashes', () => {
+    const { container } = render(<MassOrderPage />);
+    container.querySelectorAll('.parallel-text-separator').forEach((p) => {
+      expect(p.textContent).not.toMatch(/^-|-$/);
+    });
+    expect(screen.getByText('THE LITURGY OF THE WORD')).toHaveClass('parallel-text-separator');
+  });
+
+  it('marks only the first heading of each section as a section heading', () => {
+    const { container } = render(<MassOrderPage />);
+    const sectionsEl = container.querySelectorAll('.mass-order-section');
+    sectionsEl.forEach((section, s) => {
+      const headings = section.querySelectorAll('.mass-order-section-heading');
+      // One per channel (furigana + English), both the first line of the section's first view.
+      expect(headings).toHaveLength(2);
+      const firstLines = Array.from(section.querySelector('.parallel-text')!.querySelectorAll('.parallel-text-column')).map(
+        (col) => col.querySelector('.parallel-text-line'),
+      );
+      expect(Array.from(headings)).toEqual(firstLines);
+      expect(headings[1].textContent).toBe(stripHeadingDashes(orderOfMass.english[s][0][0]));
+    });
+    expect(screen.getByText('7. First Reading')).not.toHaveClass('mass-order-section-heading');
+  });
+
+  it('puts a divider above every section after the first', () => {
+    const { container } = render(<MassOrderPage />);
+    const sectionsEl = Array.from(container.querySelectorAll('.mass-order-section'));
+    expect(sectionsEl[0].querySelector('.mass-order-section-divider')).toBeNull();
+    sectionsEl.slice(1).forEach((section) => {
+      expect(section.firstElementChild).toHaveClass('mass-order-section-divider');
+    });
   });
 
   it('remembers display settings and text size across reloads', () => {
