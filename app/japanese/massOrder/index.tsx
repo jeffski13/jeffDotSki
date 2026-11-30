@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Container } from "react-bootstrap";
 import orderOfMass from "./order_of_mass";
 import { useTextSize } from "../shared/textSizeControl";
@@ -30,6 +30,23 @@ type Line = { furigana: string; english: string; heading?: "section" | "subsecti
 const RESPONSE_PREFIXES = ["会：", "A:", "R:"];
 // Numbered subsection headings (e.g. "7 第一朗読" / "7. First Reading") are shown slightly larger.
 export const isNumberedHeading = (text: string) => /^\d/.test(text);
+
+// Speaker labels at the start of a line (e.g. "司：" / "P:") are shown in bold.
+const SPEAKER_PREFIXES = ["司：", "会：", "先：", "A:", "P:", "V:", "R:"];
+export const splitSpeaker = (text: string): [speaker: string, rest: string] => {
+  const prefix = SPEAKER_PREFIXES.find((p) => text.startsWith(p));
+  return prefix ? [prefix, text.slice(prefix.length)] : ["", text];
+};
+const withSpeaker = (text: string, renderRest: (rest: string) => ReactNode): ReactNode => {
+  const [speaker, rest] = splitSpeaker(text);
+  if (!speaker) return renderRest(text);
+  return (
+    <>
+      <strong className="mass-order-speaker">{speaker}</strong>
+      {renderRest(rest)}
+    </>
+  );
+};
 
 export const isResponseText = (text: string) => RESPONSE_PREFIXES.some((prefix) => text.startsWith(prefix));
 
@@ -73,19 +90,23 @@ export default function MassOrderPage() {
     // Headings (e.g. "7. First Reading") are never split.
     const splits = (line: Line) => sentenceBreaks && !line.heading;
     const splitJp = (line: Line, text: string) => (splits(line) ? splitJapaneseSentences(text) : [text]);
-    const splitEn = (line: Line) => (splits(line) ? splitEnglishSentences(line.english) : [line.english]);
+    const splitEn = (line: Line, text: string) => (splits(line) ? splitEnglishSentences(text) : [text]);
     const channels: ParallelTextChannel<Line>[] = [];
     if (showFurigana) {
       channels.push({
         key: "furigana",
-        render: (line, idx) => renderFuriganaText(splitJp(line, line.furigana).join("\n"), `furigana-${idx}`),
+        render: (line, idx) =>
+          withSpeaker(line.furigana, (rest) => renderFuriganaText(splitJp(line, rest).join("\n"), `furigana-${idx}`)),
       });
     }
     if (showJp) {
-      channels.push({ key: "jp", render: (line) => renderLines(splitJp(line, furiganaToKanji(line.furigana))) });
+      channels.push({
+        key: "jp",
+        render: (line) => withSpeaker(furiganaToKanji(line.furigana), (rest) => renderLines(splitJp(line, rest))),
+      });
     }
     if (showEnglish) {
-      channels.push({ key: "english", render: (line) => renderLines(splitEn(line)) });
+      channels.push({ key: "english", render: (line) => withSpeaker(line.english, (rest) => renderLines(splitEn(line, rest))) });
     }
     return channels;
   }, [showFurigana, showJp, showEnglish, sentenceBreaks]);

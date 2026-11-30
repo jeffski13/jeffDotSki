@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 /// <reference types="@testing-library/jest-dom" />
 import { render, screen, fireEvent } from '@testing-library/react';
-import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, isNumberedHeading, isResponseText, stripHeadingDashes } from './index';
+import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, isNumberedHeading, isResponseText, splitSpeaker, stripHeadingDashes } from './index';
 import orderOfMass from './order_of_mass';
 import { furiganaToKanji } from '../shared/furiganaText';
 
@@ -178,6 +178,36 @@ describe('MassOrderPage', () => {
     expect(channelColumns(container, 2).flatMap(lineTexts).join('').replace(/\s/g, '')).toBe(
       displayedEnglish.join('').replace(/\s/g, ''),
     );
+  });
+
+  it('splits off speaker labels', () => {
+    expect(splitSpeaker('司：主（しゅ）は皆（みな）さんとともに。')).toEqual(['司：', '主（しゅ）は皆（みな）さんとともに。']);
+    expect(splitSpeaker('会：アーメン。')).toEqual(['会：', 'アーメン。']);
+    expect(splitSpeaker('先：主のお告げを受けて')).toEqual(['先：', '主のお告げを受けて']);
+    for (const label of ['A:', 'P:', 'V:', 'R:']) {
+      expect(splitSpeaker(`${label} Amen.`)).toEqual([label, ' Amen.']);
+    }
+    expect(splitSpeaker('Amen. P: not a label')).toEqual(['', 'Amen. P: not a label']);
+  });
+
+  it('bolds speaker labels in every channel', () => {
+    const { container } = render(<MassOrderPage />);
+    fireEvent.click(screen.getByLabelText('Japanese'));
+    fireEvent.click(screen.getByLabelText('New line per sentence'));
+    const labelled = (lines: string[]) => lines.filter((l) => splitSpeaker(l)[0]).length;
+    const jpLabelled = labelled(allFurigana);
+    expect(jpLabelled).toBeGreaterThan(0);
+    for (const [channel, count] of [[0, jpLabelled], [1, jpLabelled], [2, labelled(allEnglish)]] as const) {
+      const speakers = channelColumns(container, channel).flatMap((col) => Array.from(col.querySelectorAll('strong.mass-order-speaker')));
+      expect(speakers).toHaveLength(count);
+    }
+    // "2. Greeting": "司：…" / "P: In the name of the Father…" with the rest of the line unchanged.
+    const furiganaLine = channelColumns(container, 0)[1].querySelectorAll('.parallel-text-line')[1];
+    expect(furiganaLine.querySelector('strong')!.textContent).toBe('司：');
+    expect(furiganaLine.querySelector('strong')).toBe(furiganaLine.firstChild);
+    const englishLine = channelColumns(container, 2)[1].querySelectorAll('.parallel-text-line')[1];
+    expect(englishLine.querySelector('strong')!.textContent).toBe('P:');
+    expect(englishLine.textContent).toBe(orderOfMass.english[0][1][1]);
   });
 
   it('detects congregation response prefixes', () => {

@@ -43,7 +43,17 @@
 
 #japanese-mass-order .mass-order-section-divider {
     margin: 1.5rem 0 1rem;
-    opacity: 0.4;
+    border: 0;
+    border-top: 2px solid;
+    opacity: 1;
+}
+
+[data-bs-theme="light"] #japanese-mass-order .mass-order-section-divider {
+    border-top-color: #212529;
+}
+
+[data-bs-theme="dark"] #japanese-mass-order .mass-order-section-divider {
+    border-top-color: #f8f9fa;
 }
 
 /* Congregation responses ("会：" / "A:" / "R:") get a slightly different background. */
@@ -58,4 +68,9 @@
 
 [data-bs-theme="dark"] #japanese-mass-order .parallel-text .mass-order-response {
     background-color: rgba(110, 168, 254, 0.1);
+}
+
+/* Speaker labels ("司：" / "P:"). */
+#japanese-mass-order .mass-order-speaker {
+    font-weight: bold;
 }
