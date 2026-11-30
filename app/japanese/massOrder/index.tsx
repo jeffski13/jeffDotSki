@@ -8,6 +8,7 @@ import { renderFuriganaText } from "../shared/furiganaRuby";
 import { furiganaToKanji } from "../shared/furiganaText";
 import { ParallelTextControls, ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel } from "../shared/parallelText";
 import { renderLines, splitEnglishSentences, splitJapaneseSentences } from "./sentenceBreaks";
+import { SectionNav, type SectionNavItem } from "./sectionNav";
 import "./styles.css";
 
 export const DISPLAY_SETTINGS_KEY = "massOrder.displaySettings";
@@ -66,6 +67,26 @@ const sections: Line[][][] = orderOfMass.furigana.map((subsections, s) =>
     }),
   ),
 );
+export const sectionId = (s: number) => `mass-section-${s}`;
+export const subsectionId = (s: number, sub: number) => `mass-subsection-${s}-${sub}`;
+
+// Every section heading followed by its subsection headings, for the section navigator.
+export const navItems: SectionNavItem[] = sections.flatMap((subsections, s) =>
+  subsections.flatMap((lines, sub) => {
+    const toItem = (line: Line, id: string, level: SectionNavItem["level"]): SectionNavItem => ({
+      id,
+      label: furiganaToKanji(line.furigana),
+      labelEn: line.english,
+      level,
+    });
+    const items: SectionNavItem[] = [];
+    const headings = lines.filter((line) => line.heading);
+    if (sub === 0 && headings[0]?.heading === "section") items.push(toItem(headings.shift()!, sectionId(s), "section"));
+    if (headings[0]) items.push(toItem(headings[0], subsectionId(s, sub), "subsection"));
+    return items;
+  }),
+);
+
 const isSeparator = (line: Line) => line.heading !== undefined;
 const lineClassName = (line: Line) => {
   if (line.heading === "section") return "mass-order-section-heading";
@@ -130,24 +151,29 @@ export default function MassOrderPage() {
           fontSize={fontSize}
           onFontSizeChange={setFontSize}
         />
+        {/* Hidden (keeping its space) while the fixed navigator below is shown. */}
+        <SectionNav items={navItems} inline hidden={showScrollTop} />
         {sections.map((subsections, s) => (
-          <section key={s} className="mass-order-section">
+          <section key={s} id={sectionId(s)} className="mass-order-section">
             {s > 0 && <hr className="mass-order-section-divider" />}
             {subsections.map((lines, sub) => (
-              <ParallelTextView
-                key={sub}
-                lines={lines}
-                channels={enabledChannels}
-                lineByLine={lineByLine}
-                fontSize={fontSize}
-                isSeparator={isSeparator}
-                lineClassName={lineClassName}
-              />
+              <div key={sub} id={subsectionId(s, sub)} className="mass-order-subsection">
+                <ParallelTextView
+                  lines={lines}
+                  channels={enabledChannels}
+                  lineByLine={lineByLine}
+                  fontSize={fontSize}
+                  isSeparator={isSeparator}
+                  lineClassName={lineClassName}
+                />
+              </div>
             ))}
           </section>
         ))}
       </Container>
 
+      {/* Like the back-to-top button, the section navigator appears once you start scrolling. */}
+      {showScrollTop && <SectionNav items={navItems} />}
       {showScrollTop && <ScrollTopButton floating />}
     </div>
   );

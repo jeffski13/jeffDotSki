@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 /// <reference types="@testing-library/jest-dom" />
-import { render, screen, fireEvent } from '@testing-library/react';
-import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, isNumberedHeading, isResponseText, splitSpeaker, stripHeadingDashes } from './index';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import MassOrderPage, { DISPLAY_SETTINGS_KEY, FONT_SIZE_KEY, navItems, isNumberedHeading, isResponseText, splitSpeaker, stripHeadingDashes } from './index';
 import orderOfMass from './order_of_mass';
 import { furiganaToKanji } from '../shared/furiganaText';
 
@@ -43,6 +43,24 @@ describe('order of mass data', () => {
         separator: allEnglish[i].startsWith('---'),
       });
     });
+  });
+});
+
+describe('section navigator items', () => {
+  it('lists each section heading followed by its subsection headings', () => {
+    const expected = orderOfMass.english.flatMap((subs) =>
+      subs.flatMap((lines) => lines.filter((l) => l.startsWith('---')).map(stripHeadingDashes)),
+    );
+    expect(navItems.map((item) => item.labelEn)).toEqual(expected);
+    expect(navItems.filter((item) => item.level === 'section')).toHaveLength(sectionCount);
+    expect(navItems[0]).toMatchObject({ level: 'section', labelEn: 'THE INTRODUCTORY RITES', label: '開祭' });
+    expect(navItems[1]).toMatchObject({ level: 'subsection', labelEn: '1. Entrance Song', label: '1 入祭の歌' });
+  });
+
+  it('points at elements on the page', () => {
+    const { container } = render(<MassOrderPage />);
+    navItems.forEach((item) => expect(container.querySelector(`#${item.id}`)).not.toBeNull());
+    expect(new Set(navItems.map((item) => item.id)).size).toBe(navItems.length);
   });
 });
 
@@ -233,6 +251,35 @@ describe('MassOrderPage', () => {
       expect(lines[1]).not.toHaveClass('mass-order-response');
       expect(lines[2]).toHaveClass('mass-order-response');
     });
+  });
+
+  it('shows a section navigator under the controls divider', () => {
+    const { container } = render(<MassOrderPage />);
+    const divider = container.querySelector('.japanese-controls-divider')!;
+    expect(divider.nextElementSibling).toHaveClass('mass-section-nav', 'mass-section-nav--inline');
+    expect(container.querySelectorAll('.mass-section-nav')).toHaveLength(1);
+  });
+
+  it('adds a fixed section navigator and back-to-top button once scrolled', () => {
+    const { container } = render(<MassOrderPage />);
+    expect(container.querySelector('.mass-section-nav--fixed')).toBeNull();
+    expect(screen.queryByLabelText('Scroll to top')).not.toBeInTheDocument();
+
+    Object.defineProperty(window, 'scrollY', { value: 500, writable: true, configurable: true });
+    act(() => window.dispatchEvent(new Event('scroll')));
+    expect(container.querySelector('.mass-section-nav--fixed')).not.toBeNull();
+    expect(screen.getByLabelText('Scroll to top')).toBeInTheDocument();
+    // The inline navigator is hidden but stays in place, so the content doesn't move.
+    const inline = container.querySelector('.mass-section-nav--inline')!;
+    expect(inline).toHaveClass('mass-section-nav--hidden');
+    expect(inline).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.japanese-controls-divider')!.nextElementSibling).toBe(inline);
+
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
+    act(() => window.dispatchEvent(new Event('scroll')));
+    expect(container.querySelector('.mass-section-nav--fixed')).toBeNull();
+    expect(inline).not.toHaveClass('mass-section-nav--hidden');
+    expect(inline).not.toHaveAttribute('aria-hidden');
   });
 
   it('remembers display settings and text size across reloads', () => {
