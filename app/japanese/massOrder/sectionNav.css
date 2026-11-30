@@ -38,6 +38,20 @@
     pointer-events: auto;
 }
 
+/* Narrower bar on desktop (matches the site's .desktop-view breakpoint). */
+@media (min-width: 601px) {
+    .mass-section-nav-bar {
+        flex-basis: 24rem;
+    }
+}
+
+/* Medium screens (desktop up to Bootstrap's "md" breakpoint): navigator and settings sit on the right. */
+@media (min-width: 601px) and (max-width: 767.98px) {
+    .mass-section-nav {
+        justify-content: flex-end;
+    }
+}
+
 .mass-section-nav-btn,
 .mass-section-nav-toggle,
 .mass-section-nav-item {
