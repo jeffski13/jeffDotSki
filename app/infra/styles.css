@@ -58,7 +58,8 @@
 .navbar-mobile-title {
     flex: 1 1 auto;
     min-width: 0;
-    padding: 0 0.75rem;
+    /* vertical padding leaves room for furigana (<rt>) inside the overflow clip */
+    padding: 0.5em 0.75rem;
     text-align: center;
     color: rgba(255, 255, 255, 0.85);
     font-size: 1rem;

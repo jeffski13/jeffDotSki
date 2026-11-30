@@ -4,6 +4,7 @@ import { FuriganaToggleIcon, renderFuriganaText } from '../shared/furiganaRuby';
 import { ENV, getEnv } from '../../infra/env';
 import testInfoParentheses from './testInfoParentheses.txt?raw';
 import './styles.css';
+import '../../infra/mobile-support.css'
 
 export const PLACEHOLDER = 'Ex：今日（きょう）は良（よ）かったです。';
 
@@ -34,10 +35,10 @@ export default function NihonParenthesesToFuriganaPage() {
   return (
     <div className="nihonParenthesesToFurigana">
       <Container fluid className="nihonParenthesesToFurigana_content">
-        <h1 className="nihonParenthesesToFurigana_title">
+        <h1 className="nihonParenthesesToFurigana_title desktop-view">
           <span className="nihonParenthesesToFurigana_title-en">Parentheses to Furigana</span>
         </h1>
-        <p className="nihonParenthesesToFurigana_subtitle">
+        <p className="nihonParenthesesToFurigana_subtitle desktop-view">
           漢字（かんじ） → <ruby>漢字<rt>かんじ</rt></ruby>
         </p>
 

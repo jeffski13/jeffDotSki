@@ -97,6 +97,13 @@ describe('getPageTitle', () => {
     expect(getPageTitle(ROUTES.pokePeru.extendedUniverse.claremore.dex, defaultText)).toBe(defaultText.pokePeruPokedex);
   });
 
+  it('shows the parentheses to furigana title with furigana', () => {
+    const { container } = render(<>{getPageTitle(ROUTES.japanese.japaneseParenthesesToFurigana, defaultText)}</>);
+    expect(container.querySelector('ruby')).toHaveTextContent('漢字かんじ');
+    expect(container.querySelector('rt')).toHaveTextContent('かんじ');
+    expect(container).toHaveTextContent('漢字（かんじ） →');
+  });
+
   it('uses the given language', () => {
     expect(getPageTitle(ROUTES.aboutMe.drawing, es)).toBe(es.aboutDrawing);
   });
@@ -124,7 +131,9 @@ describe('getPageTitle', () => {
     const { external, ...internalRoutes } = ROUTES;
     [defaultText, es].forEach(content => {
       collect(internalRoutes).forEach(route => {
-        const title = getPageTitle(route, content) ?? '';
+        const { container, unmount } = render(<>{getPageTitle(route, content)}</>);
+        const title = container.textContent ?? '';
+        unmount();
         expect(title.length, `${route}: "${title}"`).toBeLessThanOrEqual(20);
       });
     });

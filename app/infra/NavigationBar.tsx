@@ -3,7 +3,7 @@ import ROUTES from '../consts/ROUTES';
 import './styles.css';
 import { getContentByLanguage, getBrowserLanguage, type MultiLangContent } from './langSupport/langSupport';
 import { THEME, type ThemeManager } from './darkTheme';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 interface NavigationBarProps {
     themeManager: ThemeManager;
@@ -21,7 +21,6 @@ export interface ContentPerLanguage {
     teachingPortfolioShort: string;
     softwareEngineeringPortfolioShort: string;
     japaneseCurrentSongShort: string;
-    japaneseParenthesesToFuriganaShort: string;
     furiganaGeneratorShort: string;
     aboutTvShowsShort: string;
     softwareEngineering: string;
@@ -62,7 +61,6 @@ export const es: ContentPerLanguage = {
     teachingPortfolioShort: 'Portafolio Docente',
     softwareEngineeringPortfolioShort: 'Portafolio Software',
     japaneseCurrentSongShort: 'Letras',
-    japaneseParenthesesToFuriganaShort: '() → Furigana',
     furiganaGeneratorShort: 'Furigana',
     aboutTvShowsShort: 'Series de TV',
     softwareEngineering: 'Ingeniería de Software',
@@ -102,7 +100,6 @@ export const defaultText: ContentPerLanguage = {
     teachingPortfolioShort: 'Teaching Portfolio',
     softwareEngineeringPortfolioShort: 'Software Portfolio',
     japaneseCurrentSongShort: 'Study Lyrics',
-    japaneseParenthesesToFuriganaShort: '() → Furigana',
     furiganaGeneratorShort: 'Furigana',
     aboutTvShowsShort: 'TV Shows',
     softwareEngineering: 'Software Engineering',
@@ -137,10 +134,10 @@ export const defaultText: ContentPerLanguage = {
  * @param content the localized text
  * @returns the page title, or null if the page has no title (ex: the home page)
  */
-export function getPageTitle(pathname: string, content: ContentPerLanguage): string | null {
+export function getPageTitle(pathname: string, content: ContentPerLanguage): ReactNode | null {
     const normalizedPath = (pathname.length > 1) ? pathname.replace(/\/+$/, '') : pathname;
     const { pokePeru, japanese, aboutMe } = ROUTES;
-    const titlesByRoute: Record<string, string> = {
+    const titlesByRoute: Record<string, ReactNode> = {
         [ROUTES.sitemap]: content.allLinks,
         [ROUTES.techPortfolio]: content.softwareEngineeringPortfolioShort,
         [ROUTES.teacherPortfolio]: content.teachingPortfolioShort,
@@ -157,7 +154,7 @@ export function getPageTitle(pathname: string, content: ContentPerLanguage): str
         [japanese.japaneseBible]: content.japaneseBible,
         [japanese.japanesePracticeLyrics]: content.japaneseCurrentSongShort,
         [japanese.japaneseMusicCovers]: content.japaneseMusicCovers,
-        [japanese.japaneseParenthesesToFurigana]: content.japaneseParenthesesToFuriganaShort,
+        [japanese.japaneseParenthesesToFurigana]: <span lang="ja">漢字（かんじ） → <ruby>漢字<rt>かんじ</rt></ruby></span>,
         [japanese.furiganaGenerator]: content.furiganaGeneratorShort,
         [japanese.massOrder]: content.massOrder,
         [japanese.qrLink]: content.qrLink,
@@ -177,7 +174,7 @@ export default function NavigationBar({ themeManager }: NavigationBarProps) {
 
     const [theme, setTheme] = useState<THEME>(themeManager.getCurrentTheme());
     // read the path after mount so server and client renders match during hydration
-    const [pageTitle, setPageTitle] = useState<string | null>(null);
+    const [pageTitle, setPageTitle] = useState<ReactNode | null>(null);
     useEffect(() => {
         themeManager.setupDarkMode();
         setPageTitle(getPageTitle(window.location.pathname, content));

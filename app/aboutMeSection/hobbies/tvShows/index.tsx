@@ -4,6 +4,7 @@ import TvShow from './TvShow';
 import { getContentByLanguage, getBrowserLanguage, type MultiLangContent } from '../../../infra/langSupport/langSupport';
 import { tvshows, tvshowsFinished, type TvShowInfo } from './tvshows';
 import '../hobbiesStyles.css';
+import '../../../infra/mobile-support.css';
 
 interface ContentPerLanguage {
   title: string;
@@ -33,7 +34,7 @@ export function TvShows({ tvShowsList, tvShowsFinishedList }: TvShowsProps) {
     disclaimer: 'Yo no soy el dueño de este contenido. Por favor, apoya los productos oficiales.'
   }
   const defaultText: ContentPerLanguage = {
-    title: 'Tv Shows',
+    title: 'TV Shows',
     intro: 'Over the years I have found that I connect with media and digital art on an emotional and spritual level. I watch one episode every night before I go to bed. I have found these shows over the years to be a constant comfort no matter what stage of life. Here are some things I am currently watching.',
     past: 'Past Shows:',
     pastDesc: 'And here are the shows I have finished (Possibly more than once). I enojoyed the heck out of every one of these.',
@@ -64,7 +65,7 @@ export function TvShows({ tvShowsList, tvShowsFinishedList }: TvShowsProps) {
     <div className="aboutmeWrapper">
       <div className="hobbiesSection" >
         <Container className="hobbiesSection">
-          <Row>
+          <Row className="desktop-view">
             <Col sm={12}>
               <h1 className="aboutMeTitle" >{content.title}</h1>
             </Col>
