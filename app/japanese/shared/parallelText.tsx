@@ -37,11 +37,14 @@ type ParallelTextViewProps<T> = {
   isSeparator?: (line: T) => boolean;
   // Extra class names for a line, e.g. to style some separators differently.
   lineClassName?: (line: T) => string | undefined;
+  // Side by side: start each line at the same height in every column (each row is as tall as its
+  // tallest line), instead of letting each column flow on its own.
+  alignLines?: boolean;
 };
 
 // Shows the same text in several forms, either side by side in columns or interleaved line by line.
 // Tapping a kanji selects the word around it (kanji run + trailing hiragana) so it can be looked up.
-export function ParallelTextView<T>({ lines, channels, lineByLine, fontSize, isSeparator, lineClassName }: ParallelTextViewProps<T>) {
+export function ParallelTextView<T>({ lines, channels, lineByLine, fontSize, isSeparator, lineClassName, alignLines = false }: ParallelTextViewProps<T>) {
   const lastAutoSelection = useRef<string | null>(null);
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -77,7 +80,10 @@ export function ParallelTextView<T>({ lines, channels, lineByLine, fontSize, isS
           </div>
         ))
       ) : (
-        <Row className="parallel-text-columns">
+        <Row
+          className={alignLines ? 'parallel-text-columns parallel-text-columns--aligned' : 'parallel-text-columns'}
+          style={alignLines ? ({ '--parallel-text-rows': lines.length } as React.CSSProperties) : undefined}
+        >
           {channels.map((channel) => (
             <Col key={channel.key} xs={12} md={colWidth} className="parallel-text-column">
               {lines.map((line, idx) => (

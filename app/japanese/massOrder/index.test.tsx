@@ -89,6 +89,16 @@ describe('MassOrderPage', () => {
     expect(channelColumns(container, 1).flatMap(lineTexts)).toEqual(displayedEnglish);
   });
 
+  it('aligns every line across the side by side columns', () => {
+    const { container } = render(<MassOrderPage />);
+    const views = container.querySelectorAll('.parallel-text-columns');
+    expect(views).toHaveLength(viewCount);
+    views.forEach((view, v) => {
+      expect(view).toHaveClass('parallel-text-columns--aligned');
+      expect((view as HTMLElement).style.getPropertyValue('--parallel-text-rows')).toBe(String(subsectionsFurigana[v].length));
+    });
+  });
+
   it('shows the Japanese column without furigana readings when checked', () => {
     const { container } = render(<MassOrderPage />);
     fireEvent.click(screen.getByLabelText('Japanese'));

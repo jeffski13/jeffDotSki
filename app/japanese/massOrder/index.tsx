@@ -165,6 +165,7 @@ export default function MassOrderPage() {
                   fontSize={fontSize}
                   isSeparator={isSeparator}
                   lineClassName={lineClassName}
+                  alignLines
                 />
               </div>
             ))}

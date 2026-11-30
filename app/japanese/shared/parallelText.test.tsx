@@ -119,6 +119,31 @@ describe('ParallelTextView', () => {
     }
   });
 
+  it('aligns lines across columns only when asked to', () => {
+    const { container, rerender } = render(
+      <ParallelTextView lines={lines} channels={channels} lineByLine={false} fontSize={16} />
+    );
+    const row = () => container.querySelector('.parallel-text-columns') as HTMLElement;
+    expect(row()).not.toHaveClass('parallel-text-columns--aligned');
+    expect(row().style.getPropertyValue('--parallel-text-rows')).toBe('');
+
+    rerender(<ParallelTextView lines={lines} channels={channels} lineByLine={false} fontSize={16} alignLines />);
+    expect(row()).toHaveClass('parallel-text-columns', 'parallel-text-columns--aligned');
+    // One grid row per line; the columns and their lines are still rendered the same way.
+    expect(row().style.getPropertyValue('--parallel-text-rows')).toBe('2');
+    const columns = container.querySelectorAll('.parallel-text-column');
+    expect(columns).toHaveLength(2);
+    columns.forEach((col) => expect(col.querySelectorAll('.parallel-text-line')).toHaveLength(2));
+  });
+
+  it('ignores alignLines in line by line mode', () => {
+    const { container } = render(
+      <ParallelTextView lines={lines} channels={channels} lineByLine fontSize={16} alignLines />
+    );
+    expect(container.querySelector('.parallel-text-columns--aligned')).toBeNull();
+    expect(container.querySelectorAll('.parallel-text-group')).toHaveLength(2);
+  });
+
   it('applies the font size', () => {
     const { container } = render(
       <ParallelTextView lines={lines} channels={channels} lineByLine={false} fontSize={22} />
