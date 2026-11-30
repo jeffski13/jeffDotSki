@@ -155,6 +155,31 @@ describe('MassOrderPage', () => {
     expect(screen.getByText('THE LITURGY OF THE WORD')).not.toHaveClass('mass-order-numbered-heading');
   });
 
+  it('starts each sentence on a new line when checked', () => {
+    const { container } = render(<MassOrderPage />);
+    expect(screen.getByLabelText('New line per sentence')).not.toBeChecked();
+    const brCount = () => container.querySelectorAll('.parallel-text-line br:not(.furiganaRuby_linebreak)').length;
+    const furiganaBrCount = () => container.querySelectorAll('.furiganaRuby_linebreak').length;
+    expect(brCount()).toBe(0);
+    expect(furiganaBrCount()).toBe(0);
+
+    fireEvent.click(screen.getByLabelText('New line per sentence'));
+    fireEvent.click(screen.getByLabelText('Japanese'));
+    expect(furiganaBrCount()).toBeGreaterThan(0);
+    // The kanji column breaks in the same places as the furigana column.
+    const jpBreaks = channelColumns(container, 1).reduce((n, col) => n + col.querySelectorAll('br').length, 0);
+    expect(jpBreaks).toBe(furiganaBrCount());
+    const enBreaks = channelColumns(container, 2).reduce((n, col) => n + col.querySelectorAll('br').length, 0);
+    expect(enBreaks).toBeGreaterThan(0);
+    // Headings such as "7. First Reading" are not split.
+    container.querySelectorAll('.parallel-text-separator').forEach((p) => expect(p.querySelector('br')).toBeNull());
+    expect(screen.getByText('7. First Reading')).toHaveClass('parallel-text-separator');
+    // Text is unchanged apart from the dropped spaces between sentences.
+    expect(channelColumns(container, 2).flatMap(lineTexts).join('').replace(/\s/g, '')).toBe(
+      displayedEnglish.join('').replace(/\s/g, ''),
+    );
+  });
+
   it('detects congregation response prefixes', () => {
     expect(isResponseText('会：アーメン。')).toBe(true);
     expect(isResponseText('A: Amen.')).toBe(true);
@@ -190,6 +215,7 @@ describe('MassOrderPage', () => {
       showJp: true,
       showEnglish: true,
       lineByLine: false,
+      sentenceBreaks: false,
     });
     expect(window.localStorage.getItem(FONT_SIZE_KEY)).toBe('18');
 

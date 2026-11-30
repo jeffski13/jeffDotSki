@@ -7,6 +7,7 @@ import { usePersistedBooleanSettings } from "../shared/persistedSettings";
 import { renderFuriganaText } from "../shared/furiganaRuby";
 import { furiganaToKanji } from "../shared/furiganaText";
 import { ParallelTextControls, ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel } from "../shared/parallelText";
+import { renderLines, splitEnglishSentences, splitJapaneseSentences } from "./sentenceBreaks";
 import "./styles.css";
 
 export const DISPLAY_SETTINGS_KEY = "massOrder.displaySettings";
@@ -17,6 +18,7 @@ const DEFAULT_DISPLAY_SETTINGS = {
   showJp: false,
   showEnglish: true,
   lineByLine: false,
+  sentenceBreaks: false,
 };
 
 // Removes the "------------" around a heading so only its text is shown.
@@ -59,7 +61,7 @@ const lineClassName = (line: Line) => {
 
 export default function MassOrderPage() {
   const [displaySettings, setDisplaySettings] = usePersistedBooleanSettings(DISPLAY_SETTINGS_KEY, DEFAULT_DISPLAY_SETTINGS);
-  const { showFurigana, showJp, showEnglish, lineByLine } = displaySettings;
+  const { showFurigana, showJp, showEnglish, lineByLine, sentenceBreaks } = displaySettings;
   const [fontSize, setFontSize] = useTextSize(FONT_SIZE_KEY);
   const showScrollTop = useShowScrollTop();
 
@@ -67,18 +69,26 @@ export default function MassOrderPage() {
     setDisplaySettings((prev) => ({ ...prev, [key]: checked }));
 
   const enabledChannels = useMemo(() => {
+    // With sentence breaks on, each sentence ("。" / ".") starts on a new line within its line.
+    // Headings (e.g. "7. First Reading") are never split.
+    const splits = (line: Line) => sentenceBreaks && !line.heading;
+    const splitJp = (line: Line, text: string) => (splits(line) ? splitJapaneseSentences(text) : [text]);
+    const splitEn = (line: Line) => (splits(line) ? splitEnglishSentences(line.english) : [line.english]);
     const channels: ParallelTextChannel<Line>[] = [];
     if (showFurigana) {
-      channels.push({ key: "furigana", render: (line, idx) => renderFuriganaText(line.furigana, `furigana-${idx}`) });
+      channels.push({
+        key: "furigana",
+        render: (line, idx) => renderFuriganaText(splitJp(line, line.furigana).join("\n"), `furigana-${idx}`),
+      });
     }
     if (showJp) {
-      channels.push({ key: "jp", render: (line) => furiganaToKanji(line.furigana) });
+      channels.push({ key: "jp", render: (line) => renderLines(splitJp(line, furiganaToKanji(line.furigana))) });
     }
     if (showEnglish) {
-      channels.push({ key: "english", render: (line) => line.english });
+      channels.push({ key: "english", render: (line) => renderLines(splitEn(line)) });
     }
     return channels;
-  }, [showFurigana, showJp, showEnglish]);
+  }, [showFurigana, showJp, showEnglish, sentenceBreaks]);
 
   return (
     <div id="japanese-mass-order">
@@ -94,6 +104,7 @@ export default function MassOrderPage() {
             { id: "show-jp", label: "Japanese", checked: showJp, onChange: setSetting("showJp") },
             { id: "show-english", label: "English", checked: showEnglish, onChange: setSetting("showEnglish") },
             { id: "line-by-line", label: "Line by line", checked: lineByLine, onChange: setSetting("lineByLine") },
+            { id: "sentence-breaks", label: "New line per sentence", checked: sentenceBreaks, onChange: setSetting("sentenceBreaks") },
           ]}
           fontSize={fontSize}
           onFontSizeChange={setFontSize}
