@@ -11,6 +11,7 @@ import { renderLines, splitEnglishSentences, splitJapaneseSentences } from "./se
 import { SectionNav, type SectionNavItem } from "./sectionNav";
 import { DisplaySettingsMenu } from "./displaySettingsMenu";
 import "./styles.css";
+import "../../infra/mobile-support.css";
 
 export const DISPLAY_SETTINGS_KEY = "massOrder.displaySettings";
 export const FONT_SIZE_KEY = "massOrder.fontSize";
@@ -144,10 +145,10 @@ export default function MassOrderPage() {
   return (
     <div id="japanese-mass-order">
       <Container fluid>
-        <h1 className="mass-order-title">
+        <h1 className="mass-order-title desktop-view">
           <span lang="ja">ミサの式次第</span> <span className="mass-order-title-en">Order of Mass</span>
         </h1>
-        <hr className="japanese-controls-divider" />
+        <hr className="japanese-controls-divider desktop-view" />
         {sections.map((subsections, s) => (
           <section key={s} id={sectionId(s)} className="mass-order-section">
             {s > 0 && <hr className="mass-order-section-divider" />}

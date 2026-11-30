@@ -91,7 +91,7 @@ export default function JapaneseMusicPage() {
       />
       <Container fluid className="japaneseMusic_content">
         <div id="videosTopSection">
-          <h1 className="japaneseMusic_title">
+          <h1 className="japaneseMusic_title desktop-view">
             <span className="japaneseMusic_title">日本語 Japanese Piano Covers</span>
           </h1>
           <h2 className="japaneseMusic_channels-label">Videos</h2>
