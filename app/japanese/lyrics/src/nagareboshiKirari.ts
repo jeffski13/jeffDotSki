@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const song: LyricsSong = {
-  title: "流れ星きらり (Nagareboshi Kirari)",
+  titleEnglish: "Nagareboshi Kirari",
+  titleJapanese: "流れ星きらり",
   jp: [
     "空に願いをかける それは叶わぬ思い",
     "人はそうやっていくつも夜を越えて",

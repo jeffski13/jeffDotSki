@@ -1,7 +1,7 @@
 import type { LyricsSong } from "./types";
 
 const lyrics: LyricsSong = {
-  title: "Departure",
+  titleEnglish: "Departure",
   jp: [
     "大地を踏みしめて 君は目覚めていく",
     "天使の微笑みで 連れ出して！",

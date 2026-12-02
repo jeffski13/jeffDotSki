@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const lyrics: LyricsSong = {
-  title: "countryRoad",
+  titleEnglish: "Country Road",
+  titleJapanese: "カントリー・ロード",
   jp: [
     "カントリー・ロード",
     "この道ずっとゆけば",

@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const lyrics: LyricsSong = {
-  title: "廃墟のソファ (Haikyou No Sofa)",
+  titleEnglish: "Haikyou No Sofa",
+  titleJapanese: "廃墟のソファ",
   jp: [
     "ここは雨の町かつては栄えた伝説の港町",
     "今では廃墟が立ち並び小銭をせがむ者が溢れ",

@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const lyrics: LyricsSong = {
-  title: "愛たい(Aitai)",
+  titleEnglish: "Aitai",
+  titleJapanese: "愛たい",
   jp: [
     "もしも願いが叶うのならどんな願いを叶えますか？",
     "僕は迷わず答えるだろうもう一度あなたに逢いたい",

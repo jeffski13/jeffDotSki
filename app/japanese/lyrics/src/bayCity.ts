@@ -1,7 +1,7 @@
 import type { LyricsSong } from "./types";
 
 const lyrics: LyricsSong = {
-  title: "Bay City (Bay City)",
+  titleEnglish: "Bay City",
   jp: [
     "ああ あなたを追って",
     "黄昏のBay City",

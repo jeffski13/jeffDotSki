@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const song: LyricsSong = {
-  title: "真夜中のドア (Stay With Me)",
+  titleEnglish: "Stay With Me",
+  titleJapanese: "真夜中のドア",
   jp: [
     "To you",
     "Yes, my love, to you",

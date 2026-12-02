@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const song: LyricsSong = {
-  title: "栄光の架橋 (Eikou No Kakehashi)",
+  titleEnglish: "Eikou No Kakehashi",
+  titleJapanese: "栄光の架橋",
   jp: [
     "誰にも見せない",
     "泪があった",

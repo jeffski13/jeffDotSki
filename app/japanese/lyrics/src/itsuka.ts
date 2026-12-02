@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const itsuka: LyricsSong = {
-  title: "いつか (itsuka)",
+  titleEnglish: "Itsuka",
+  titleJapanese: "いつか",
   jp: [
     "少しずつ街の",
     "風も冷たくなってきたから",

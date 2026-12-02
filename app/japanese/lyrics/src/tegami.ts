@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const tegami: LyricsSong = {
-  title: "手紙 (Tegami)",
+  titleEnglish: "Tegami",
+  titleJapanese: "手紙",
   jp: [
     "拝啓 この手紙読んでいるあなたは",
     "どこで何をしているのだろう",

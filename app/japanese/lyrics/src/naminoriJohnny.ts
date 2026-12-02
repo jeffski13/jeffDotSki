@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const lyrics: LyricsSong = {
-  title: "波乗りジョニー (Naminori Johnny)",
+  titleEnglish: "Naminori Johnny",
+  titleJapanese: "波乗りジョニー",
   jp: [
     "青い渚を走り恋の季節がやってくる",
     "夢と希望の大空に君が待っている",

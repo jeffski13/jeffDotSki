@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { Container, Form } from "react-bootstrap";
-import type { LyricsSong } from "./src/types";
+import { displayTitle, type LyricsSong } from "./src/types";
 import { useTextSize, DEFAULT_MAX_FONT_SIZE } from "../shared/textSizeControl";
 import { useShowScrollTop, ScrollTopButton } from "../shared/scrollTopButton";
 import { usePersistedBooleanSettings } from "../shared/persistedSettings";
@@ -26,7 +26,6 @@ import ueWoMuiteArukou from "./src/ueWoMuiteArukou";
 import '../shared/displayControls.css';
 import './styles.css';
 
-// Keys are used as the `?title=` query parameter value for each song.
 export const songsByKey: Record<string, LyricsSong> = {
   aitai,
   bayCity,
@@ -50,12 +49,11 @@ export const songs: LyricsSong[] = Object.values(songsByKey);
 
 export const TITLE_QUERY_PARAM = "title";
 
-function songKeyForTitle(title: string): string | undefined {
-  return Object.keys(songsByKey).find((key) => songsByKey[key].title === title);
-}
-
-function titleForSongKey(key: string | null): string | undefined {
-  return key !== null && Object.hasOwn(songsByKey, key) ? songsByKey[key].title : undefined;
+// The `?title=` query parameter holds a song's titleEnglish (matched case-insensitively).
+function songForQueryTitle(queryTitle: string | null): LyricsSong | undefined {
+  if (queryTitle === null) return undefined;
+  const wanted = queryTitle.trim().toLowerCase();
+  return songs.find((s) => s.titleEnglish.toLowerCase() === wanted);
 }
 
 const DISPLAY_SETTINGS_KEY = "practiceNihongoLyrics.displaySettings";
@@ -85,10 +83,10 @@ export const MAX_FONT_SIZE = DEFAULT_MAX_FONT_SIZE;
 
 export default function WebPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const queryTitle = titleForSongKey(searchParams.get(TITLE_QUERY_PARAM));
+  const queryTitle = songForQueryTitle(searchParams.get(TITLE_QUERY_PARAM))?.titleEnglish;
   // A valid ?title= query parameter overrides the song saved in localStorage
   // (the effect below then overwrites the saved value).
-  const [selectedTitle, setSelectedTitle] = useState(() => queryTitle ?? songs[loadSelectedSongIndex()].title);
+  const [selectedTitle, setSelectedTitle] = useState(() => queryTitle ?? songs[loadSelectedSongIndex()].titleEnglish);
 
   useEffect(() => {
     if (queryTitle) setSelectedTitle(queryTitle);
@@ -96,17 +94,14 @@ export default function WebPage() {
 
   const selectSong = (title: string) => {
     setSelectedTitle(title);
-    const key = songKeyForTitle(title);
-    if (key) {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          next.set(TITLE_QUERY_PARAM, key);
-          return next;
-        },
-        { replace: true }
-      );
-    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set(TITLE_QUERY_PARAM, title);
+        return next;
+      },
+      { replace: true }
+    );
   };
   const [displaySettings, setDisplaySettings] = usePersistedBooleanSettings(DISPLAY_SETTINGS_KEY, DEFAULT_DISPLAY_SETTINGS);
   const { showJp, showFurigana, showRomaji, lineByLine } = displaySettings;
@@ -117,12 +112,12 @@ export default function WebPage() {
     setDisplaySettings((prev) => ({ ...prev, [key]: checked }));
 
   useEffect(() => {
-    const idx = songs.findIndex((s) => s.title === selectedTitle);
+    const idx = songs.findIndex((s) => s.titleEnglish === selectedTitle);
     window.localStorage.setItem(SELECTED_SONG_KEY, String(idx >= 0 ? idx : 0));
   }, [selectedTitle]);
 
   const song = useMemo(
-    () => songs.find((s) => s.title === selectedTitle) ?? songs[0],
+    () => songs.find((s) => s.titleEnglish === selectedTitle) ?? songs[0],
     [selectedTitle]
   );
 
@@ -160,8 +155,8 @@ export default function WebPage() {
               onChange={(e) => selectSong(e.target.value)}
             >
               {songs.map((s) => (
-                <option key={s.title} value={s.title}>
-                  {s.title}
+                <option key={s.titleEnglish} value={s.titleEnglish}>
+                  {displayTitle(s)}
                 </option>
               ))}
             </Form.Select>
