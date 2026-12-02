@@ -7,20 +7,21 @@ import { useShowScrollTop, ScrollTopButton } from "../shared/scrollTopButton";
 import { usePersistedBooleanSettings } from "../shared/persistedSettings";
 import { renderFuriganaText } from "../shared/furiganaRuby";
 import { ParallelTextControls, ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel } from "../shared/parallelText";
-import senNoYoruWoKoete from "./src/senNoYoruWoKoete";
-import tegami from "./src/tegami";
-import stayWithMe from "./src/stayWithMe";
+import aitai from "./src/aitai";
+import bayCity from "./src/bayCity";
+import countryroad from "./src/countryroad";
+import departure from "./src/departure";
 import eikouNoKakehashi from "./src/eikouNoKakehashi";
 import itsuka from "./src/itsuka";
-import HaikyouNoSofa from "./src/HaikyouNoSofa";
-import bayCity from "./src/bayCity";
 import land from "./src/land";
+import HaikyouNoSofa from "./src/HaikyouNoSofa";
 import nagareboshiKirari from "./src/nagareboshiKirari";
-import departure from "./src/departure";
 import naminoriJohnny from "./src/naminoriJohnny";
+import natsuiro from "./src/natsuiro";
 import reason from "./src/reason";
-import aitai from "./src/aitai";
-import countryroad from "./src/countryroad";
+import senNoYoruWoKoete from "./src/senNoYoruWoKoete";
+import stayWithMe from "./src/stayWithMe";
+import tegami from "./src/tegami";
 import ueWoMuiteArukou from "./src/ueWoMuiteArukou";
 import '../shared/displayControls.css';
 import './styles.css';
@@ -37,6 +38,7 @@ export const songsByKey: Record<string, LyricsSong> = {
   land,
   nagareboshiKirari,
   naminoriJohnny,
+  natsuiro,
   reason,
   senNoYoruWoKoete,
   stayWithMe,
