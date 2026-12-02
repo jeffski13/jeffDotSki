@@ -32,7 +32,8 @@ function loadUseChorusSeparators(): boolean {
 }
 
 export default function FuriganaGeneratorPage() {
-  const [title, setTitle] = useState('');
+  const [titleEnglish, setTitleEnglish] = useState('');
+  const [titleJapanese, setTitleJapanese] = useState('');
   const [kanjiText, setKanjiText] = useState('');
   const [romajiText, setRomajiText] = useState('');
   const [convertedLines, setConvertedLines] = useState<FuriganaLine[] | null>(null);
@@ -287,7 +288,7 @@ export default function FuriganaGeneratorPage() {
 
   const handleExport = () => {
     if (!convertedLines || convertedLines.length === 0) return;
-    downloadLyricsSongFile({ title, kanjiText, romajiText, convertedLines });
+    downloadLyricsSongFile({ titleEnglish, titleJapanese, kanjiText, romajiText, convertedLines });
   };
 
   return (
@@ -634,14 +635,24 @@ export default function FuriganaGeneratorPage() {
 
             <hr className="japanese-controls-divider" />
 
-            <Form.Group className="furiganaGenerator_input-group furiganaGenerator_title-group">
-              <Form.Label className="furiganaGenerator_label">Title</Form.Label>
+            <Form.Group controlId="furiganaGenerator-title-english" className="furiganaGenerator_input-group furiganaGenerator_title-group">
+              <Form.Label className="furiganaGenerator_label">English Title</Form.Label>
               <Form.Control
                 type="text"
                 className="furiganaGenerator_title-input"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Song title, used for the exported file"
+                value={titleEnglish}
+                onChange={(e) => setTitleEnglish(e.target.value)}
+                placeholder="e.g. Namida (also used for the file name)"
+              />
+            </Form.Group>
+            <Form.Group controlId="furiganaGenerator-title-japanese" className="furiganaGenerator_input-group furiganaGenerator_title-group">
+              <Form.Label className="furiganaGenerator_label">Japanese Title</Form.Label>
+              <Form.Control
+                type="text"
+                className="furiganaGenerator_title-input"
+                value={titleJapanese}
+                onChange={(e) => setTitleJapanese(e.target.value)}
+                placeholder="e.g. 涙"
               />
             </Form.Group>
             <Button

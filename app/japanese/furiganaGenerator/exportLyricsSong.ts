@@ -1,7 +1,8 @@
 import type { FuriganaLine } from './furiganaGenerator';
 
 export interface LyricsSongExportInput {
-  title: string;
+  titleEnglish: string;
+  titleJapanese: string;
   kanjiText: string;
   romajiText: string;
   convertedLines: FuriganaLine[];
@@ -26,12 +27,13 @@ function alignedRomajiLines(kanjiText: string, romajiText: string): string[] {
   return Array.from({ length: lineCount }, (_, i) => romajiLines[i] ?? '');
 }
 
-export function buildLyricsSongFileContent({ title, kanjiText, romajiText, convertedLines }: LyricsSongExportInput): string {
+export function buildLyricsSongFileContent({ titleEnglish, titleJapanese, kanjiText, romajiText, convertedLines }: LyricsSongExportInput): string {
   const jp = convertedLines.map((line) => line.kanji);
   const furigana = convertedLines.map((line) => line.furigana);
 
   const fields = [
-    `  title: "${escapeForTsString(title)}",`,
+    `  titleEnglish: "${escapeForTsString(titleEnglish)}",`,
+    `  titleJapanese: "${escapeForTsString(titleJapanese)}",`,
     `  jp: ${formatStringArray(jp)},`,
     `  furigana: ${formatStringArray(furigana)},`,
   ];
@@ -57,7 +59,7 @@ export function downloadLyricsSongFile(input: LyricsSongExportInput): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${slugify(input.title)}.ts`;
+  a.download = `${slugify(input.titleEnglish)}.ts`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

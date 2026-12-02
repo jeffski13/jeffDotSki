@@ -1,16 +1,43 @@
 /// <reference types="vitest/globals" />
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
 import { buildLyricsSongFileContent } from './exportLyricsSong';
 import type { FuriganaLine } from './furiganaGenerator';
-import type { LyricsSong } from '../lyrics/src/types';
 
-// Record<keyof LyricsSong, true> forces this list to fail to compile if LyricsSong ever
-// gains/loses a property, so the "every property is exported" test below can't go stale.
-const lyricsSongKeys: Record<keyof LyricsSong, true> = {
-  title: true,
-  jp: true,
-  romaji: true,
-  furigana: true,
-};
+const lyricsTypesPath = path.resolve(__dirname, '../lyrics/src/types.ts');
+
+function propertyName(name: ts.PropertyName): string {
+  return ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : name.getText();
+}
+
+// Reads the LyricsSong property names straight from types.ts at test time. Types are erased at
+// runtime and vitest doesn't typecheck, so this is what keeps the test from going stale when
+// LyricsSong gains, loses, or renames a property.
+function lyricsSongPropertyNames(): string[] {
+  const source = ts.createSourceFile(lyricsTypesPath, readFileSync(lyricsTypesPath, 'utf8'), ts.ScriptTarget.Latest, true);
+  const alias = source.statements.find(
+    (s): s is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(s) && s.name.text === 'LyricsSong',
+  );
+  if (!alias || !ts.isTypeLiteralNode(alias.type)) {
+    throw new Error('Could not find `type LyricsSong = { ... }` in lyrics/src/types.ts');
+  }
+  return alias.type.members.filter(ts.isPropertySignature).map((m) => propertyName(m.name));
+}
+
+// Parses the generated file and returns the property names of the `const lyrics: LyricsSong = {...}` object.
+function exportedObjectPropertyNames(content: string): string[] {
+  const source = ts.createSourceFile('exported.ts', content, ts.ScriptTarget.Latest, true);
+  for (const statement of source.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const decl of statement.declarationList.declarations) {
+      if (decl.initializer && ts.isObjectLiteralExpression(decl.initializer)) {
+        return decl.initializer.properties.map((p) => (p.name ? propertyName(p.name) : p.getText()));
+      }
+    }
+  }
+  throw new Error('Could not find an object literal in the exported file content');
+}
 
 const convertedLines: FuriganaLine[] = [
   { kanji: '誰にも見せない', hiragana: 'だれにもみせない', furigana: '誰（だれ）にも見（み）せない' },
@@ -18,9 +45,22 @@ const convertedLines: FuriganaLine[] = [
 ];
 
 describe('buildLyricsSongFileContent', () => {
+  it('exports an empty titleJapanese when no Japanese title is given', () => {
+    const content = buildLyricsSongFileContent({
+      titleEnglish: 'Departure',
+      titleJapanese: '',
+      kanjiText: '誰にも見せない\n泪があった',
+      romajiText: '',
+      convertedLines,
+    });
+
+    expect(content).toContain('  titleEnglish: "Departure",\n  titleJapanese: "",\n');
+  });
+
   it('builds a LyricsSong module with an empty romaji array when romajiText is blank', () => {
     const content = buildLyricsSongFileContent({
-      title: '涙 (Namida)',
+      titleEnglish: 'Namida',
+      titleJapanese: '涙',
       kanjiText: '誰にも見せない\n泪があった',
       romajiText: '',
       convertedLines,
@@ -30,7 +70,8 @@ describe('buildLyricsSongFileContent', () => {
       `import type { LyricsSong } from "./types";
 
 const lyrics: LyricsSong = {
-  title: "涙 (Namida)",
+  titleEnglish: "Namida",
+  titleJapanese: "涙",
   jp: [
     "誰にも見せない",
     "泪があった",
@@ -47,22 +88,27 @@ export default lyrics;
     );
   });
 
-  it('includes every LyricsSong property in the exported object, even when romajiText is blank', () => {
-    const content = buildLyricsSongFileContent({
-      title: '涙 (Namida)',
-      kanjiText: '誰にも見せない\n泪があった',
-      romajiText: '',
-      convertedLines,
-    });
+  it('exports an object with exactly the properties of the LyricsSong type', () => {
+    const expected = lyricsSongPropertyNames();
+    expect(expected.length).toBeGreaterThan(0);
 
-    for (const key of Object.keys(lyricsSongKeys)) {
-      expect(content).toMatch(new RegExp(`^  ${key}: `, 'm'));
+    for (const romajiText of ['', 'dare nimo misenai\nnamida ga atta']) {
+      const content = buildLyricsSongFileContent({
+        titleEnglish: 'Namida',
+      titleJapanese: '涙',
+        kanjiText: '誰にも見せない\n泪があった',
+        romajiText,
+        convertedLines,
+      });
+
+      expect([...exportedObjectPropertyNames(content)].sort()).toEqual([...expected].sort());
     }
   });
 
   it('includes a romaji array, aligned with jp/furigana, when romajiText is present', () => {
     const content = buildLyricsSongFileContent({
-      title: '涙',
+      titleEnglish: 'Namida',
+      titleJapanese: '涙',
       kanjiText: '誰にも見せない\n泪があった',
       romajiText: 'dare nimo misenai\nnamida ga atta',
       convertedLines,
@@ -78,7 +124,8 @@ export default lyrics;
 
   it('keeps a blank line between kanji/romaji so the exported romaji stays aligned with convertedLines', () => {
     const content = buildLyricsSongFileContent({
-      title: '涙',
+      titleEnglish: 'Namida',
+      titleJapanese: '涙',
       kanjiText: '誰にも見せない\n\n泪があった',
       romajiText: 'dare nimo misenai\n\nnamida ga atta',
       convertedLines: [
@@ -97,14 +144,16 @@ export default lyrics;
     );
   });
 
-  it('escapes double quotes and backslashes in the title', () => {
+  it('escapes double quotes and backslashes in both titles', () => {
     const content = buildLyricsSongFileContent({
-      title: 'A "great" song \\ remix',
+      titleEnglish: 'A "great" song \\ remix',
+      titleJapanese: '「すごい」"歌" \\ リミックス',
       kanjiText: '誰にも見せない\n泪があった',
       romajiText: '',
       convertedLines,
     });
 
-    expect(content).toContain('title: "A \\"great\\" song \\\\ remix",');
+    expect(content).toContain('titleEnglish: "A \\"great\\" song \\\\ remix",');
+    expect(content).toContain('titleJapanese: "「すごい」\\"歌\\" \\\\ リミックス",');
   });
 });

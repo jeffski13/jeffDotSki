@@ -149,17 +149,17 @@ describe('FuriganaGeneratorPage', () => {
     });
   });
 
-  it('exports a LyricsSong .ts file with the title, kanji, romaji, and converted lines when "Export .ts" is clicked', () => {
+  it('exports a LyricsSong .ts file with the English/Japanese titles, kanji, romaji, and converted lines when "Export .ts" is clicked', () => {
     renderComponent();
     generateFurigana();
 
-    fireEvent.change(screen.getByPlaceholderText('Song title, used for the exported file'), {
-      target: { value: '涙 (Namida)' },
-    });
+    fireEvent.change(screen.getByLabelText('English Title'), { target: { value: 'Namida' } });
+    fireEvent.change(screen.getByLabelText('Japanese Title'), { target: { value: '涙' } });
     fireEvent.click(screen.getByRole('button', { name: 'Export .ts' }));
 
     expect(downloadLyricsSongFile).toHaveBeenCalledWith({
-      title: '涙 (Namida)',
+      titleEnglish: 'Namida',
+      titleJapanese: '涙',
       kanjiText: KANJI,
       romajiText: ROMAJI,
       convertedLines: [{ kanji: KANJI, hiragana: 'だれにもみせない', furigana: EXPECTED_FURIGANA }],
