@@ -1,7 +1,7 @@
 import type { LyricsSong } from "./types";
 
 const song: LyricsSong = {
-  title: "Land",
+  titleEnglish: "Land",
   jp: [
     "おはようここのところなんか体がだるくて仕方がないよ",
     "積もり積もった疲労のせいか？破裂しそうなハートのせいか？",

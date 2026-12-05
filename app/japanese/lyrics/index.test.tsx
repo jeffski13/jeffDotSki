@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import HomePage from './index';
 import {songs, songsByKey, MAX_FONT_SIZE} from './index';
+import { displayTitle } from './src/types';
 
 const renderComponent = () => render(<MemoryRouter><HomePage /></MemoryRouter>);
 
@@ -12,13 +13,36 @@ describe('PracticeNihongoLyrics', () => {
     renderComponent();
     const select = screen.getByRole('combobox');
     const options = Array.from((select as HTMLSelectElement).options).map((o) => o.value);
-    expect(options).toEqual(songs.map((s) => s.title));
+    expect(options).toEqual(songs.map((s) => s.titleEnglish));
   });
 
-  it.each(songs)('renders the correct number of lyric lines for $title', (song) => {
+  it('labels dropdown options with the Japanese and English titles', () => {
+    renderComponent();
+    const labels = Array.from((screen.getByRole('combobox') as HTMLSelectElement).options).map((o) => o.textContent);
+    expect(labels).toEqual(songs.map(displayTitle));
+    expect(labels).toContain('いつか (Itsuka)');
+    expect(labels).toContain('Departure');
+  });
+
+  it('has a unique titleEnglish for every song', () => {
+    const titles = songs.map((s) => s.titleEnglish.toLowerCase());
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
+  describe('displayTitle', () => {
+    it('shows the Japanese title followed by the English title', () => {
+      expect(displayTitle({ titleEnglish: 'Reason', titleJapanese: '理由', jp: [], romaji: [] })).toBe('理由 (Reason)');
+    });
+
+    it('shows only the English title when there is no Japanese title', () => {
+      expect(displayTitle({ titleEnglish: 'Land', jp: [], romaji: [] })).toBe('Land');
+    });
+  });
+
+  it.each(songs)('renders the correct number of lyric lines for $titleEnglish', (song) => {
     const { container } = renderComponent();
     const select = screen.getByRole('combobox');
-    fireEvent.change(select, { target: { value: song.title } });
+    fireEvent.change(select, { target: { value: song.titleEnglish } });
 
     const expectedRows = Math.max(song.jp.length, song.romaji.length);
     // Default display settings show only the Furigana column, skipped if the song has no furigana lines.
@@ -30,7 +54,7 @@ describe('PracticeNihongoLyrics', () => {
   });
 
   describe('display mode checkboxes', () => {
-    const song = songs.find((s) => s.title === 'Bay City (Bay City)')!;
+    const song = songs.find((s) => s.titleEnglish === 'Bay City')!;
     const jpLine = song.jp[0];
     const romajiLine = song.romaji[0];
 
@@ -40,7 +64,7 @@ describe('PracticeNihongoLyrics', () => {
 
     it('defaults to only Furigana checked, with Japanese and Romaji unchecked', () => {
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
       expect(screen.getByLabelText('Japanese')).not.toBeChecked();
       expect(screen.getByLabelText('Furigana')).toBeChecked();
@@ -53,7 +77,7 @@ describe('PracticeNihongoLyrics', () => {
 
     it('shows the Japanese column once its checkbox is checked', () => {
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
       fireEvent.click(screen.getByLabelText('Japanese'));
 
@@ -64,7 +88,7 @@ describe('PracticeNihongoLyrics', () => {
 
     it('shows the Romaji column once its checkbox is checked, leaving the others', () => {
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
       fireEvent.click(screen.getByLabelText('Japanese'));
       fireEvent.click(screen.getByLabelText('Romaji'));
@@ -76,7 +100,7 @@ describe('PracticeNihongoLyrics', () => {
 
     it('hides the Furigana column when its checkbox is unchecked, leaving the others', () => {
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
       fireEvent.click(screen.getByLabelText('Japanese'));
       fireEvent.click(screen.getByLabelText('Furigana'));
@@ -88,7 +112,7 @@ describe('PracticeNihongoLyrics', () => {
 
     it('re-hides a column when its checkbox is unchecked again', () => {
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
       const jpCheckbox = screen.getByLabelText('Japanese');
 
       fireEvent.click(jpCheckbox);
@@ -100,7 +124,7 @@ describe('PracticeNihongoLyrics', () => {
 
     it('persists display settings to localStorage and restores them on reload', () => {
       const first = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
       fireEvent.click(screen.getByLabelText('Japanese'));
       fireEvent.click(screen.getByLabelText('Romaji'));
@@ -124,9 +148,9 @@ describe('PracticeNihongoLyrics', () => {
       window.localStorage.clear();
     });
 
-    it.each(songs)('disables checkboxes whose arrays are empty for $title', (song) => {
+    it.each(songs)('disables checkboxes whose arrays are empty for $titleEnglish', (song) => {
       renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
       expect((screen.getByLabelText('Japanese') as HTMLInputElement).disabled).toBe(song.jp.length === 0);
       expect((screen.getByLabelText('Romaji') as HTMLInputElement).disabled).toBe(song.romaji.length === 0);
@@ -138,7 +162,7 @@ describe('PracticeNihongoLyrics', () => {
       expect(song.romaji).toHaveLength(0);
 
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
       expect(screen.getByLabelText('Romaji')).toBeDisabled();
       expect(screen.getByLabelText('Japanese')).toBeEnabled();
@@ -148,17 +172,17 @@ describe('PracticeNihongoLyrics', () => {
 
     it('enables Romaji again when switching to a song that has romaji lines', () => {
       renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.aitai.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.aitai.titleEnglish } });
       expect(screen.getByLabelText('Romaji')).toBeDisabled();
 
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.bayCity.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.bayCity.titleEnglish } });
       expect(screen.getByLabelText('Romaji')).toBeEnabled();
       expect(screen.getByLabelText('Romaji')).not.toBeChecked();
     });
   });
 
   describe('line by line mode', () => {
-    const song = songs.find((s) => s.title === 'Bay City (Bay City)')!;
+    const song = songs.find((s) => s.titleEnglish === 'Bay City')!;
     const jpLine = song.jp[0];
     const romajiLine = song.romaji[0];
 
@@ -168,7 +192,7 @@ describe('PracticeNihongoLyrics', () => {
 
     it('defaults to unchecked, showing language options grouped into columns', () => {
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
       expect(screen.getByLabelText('Line by line')).not.toBeChecked();
       expect(container.querySelectorAll('.parallel-text-column').length).toBeGreaterThan(0);
@@ -177,7 +201,7 @@ describe('PracticeNihongoLyrics', () => {
 
     it('interleaves furigana, kanji, and romaji per line when checked', () => {
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.title } });
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
       fireEvent.click(screen.getByLabelText('Japanese'));
       fireEvent.click(screen.getByLabelText('Romaji'));
@@ -268,37 +292,42 @@ describe('PracticeNihongoLyrics', () => {
       currentSearch = '';
     });
 
-    it.each(Object.entries(songsByKey))('selects %s from ?title=', (key, song) => {
-      renderAt(`/?title=${key}`);
-      expect(selectedValue()).toBe(song.title);
+    it.each(songs)('selects $titleEnglish from ?title=', (song) => {
+      renderAt(`/?title=${encodeURIComponent(song.titleEnglish)}`);
+      expect(selectedValue()).toBe(song.titleEnglish);
+    });
+
+    it('matches the title case-insensitively', () => {
+      renderAt('/?title=stay%20with%20me');
+      expect(selectedValue()).toBe(songsByKey.stayWithMe.titleEnglish);
     });
 
     it('overrides and overwrites the song saved in localStorage', () => {
       window.localStorage.setItem(SELECTED_SONG_KEY, String(songs.indexOf(songsByKey.tegami)));
-      renderAt('/?title=reason');
+      renderAt('/?title=Reason');
 
-      expect(selectedValue()).toBe(songsByKey.reason.title);
+      expect(selectedValue()).toBe(songsByKey.reason.titleEnglish);
       expect(window.localStorage.getItem(SELECTED_SONG_KEY)).toBe(String(songs.indexOf(songsByKey.reason)));
     });
 
     it('falls back to the localStorage song when the query parameter is missing', () => {
       window.localStorage.setItem(SELECTED_SONG_KEY, String(songs.indexOf(songsByKey.tegami)));
       renderAt('/');
-      expect(selectedValue()).toBe(songsByKey.tegami.title);
+      expect(selectedValue()).toBe(songsByKey.tegami.titleEnglish);
     });
 
     it('ignores an unknown title and falls back to the localStorage song', () => {
       window.localStorage.setItem(SELECTED_SONG_KEY, String(songs.indexOf(songsByKey.tegami)));
       renderAt('/?title=notASong');
-      expect(selectedValue()).toBe(songsByKey.tegami.title);
+      expect(selectedValue()).toBe(songsByKey.tegami.titleEnglish);
       expect(window.localStorage.getItem(SELECTED_SONG_KEY)).toBe(String(songs.indexOf(songsByKey.tegami)));
     });
 
     it('updates the query parameter when a song is chosen from the dropdown', () => {
-      renderAt('/?title=reason');
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.land.title } });
+      renderAt('/?title=Reason');
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.land.titleEnglish } });
 
-      expect(new URLSearchParams(currentSearch).get('title')).toBe('land');
+      expect(new URLSearchParams(currentSearch).get('title')).toBe('Land');
       expect(window.localStorage.getItem(SELECTED_SONG_KEY)).toBe(String(songs.indexOf(songsByKey.land)));
     });
   });

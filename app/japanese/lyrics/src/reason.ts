@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const lyrics: LyricsSong = {
-  title: "理由 (Reason)",
+  titleEnglish: "Reason",
+  titleJapanese: "理由",
   jp: [
     "いるよそばに一番近く",
     "今はただそれだけでいいから",

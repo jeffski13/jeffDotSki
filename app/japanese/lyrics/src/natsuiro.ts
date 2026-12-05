@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const lyrics: LyricsSong = {
-  title: "Natsuiro (夏色)",
+  titleEnglish: "Natsuiro",
+  titleJapanese: "夏色",
   jp: [
     "駐車場のネコはアクビをしながら",
     "今日も一日を過ごしてゆく",

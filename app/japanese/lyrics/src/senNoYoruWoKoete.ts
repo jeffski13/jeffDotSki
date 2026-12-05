@@ -1,7 +1,8 @@
 import type { LyricsSong } from "./types";
 
 const senNoYoruWoKoete: LyricsSong = {
-  title: "千の夜をこえて (Sen no Yoru wo Koete)",
+  titleEnglish: "Sen no Yoru wo Koete",
+  titleJapanese: "千の夜をこえて",
   jp: [
     "愛されたい　でも愛そうとしない",
     "その繰り返しのなかを彷徨って",
