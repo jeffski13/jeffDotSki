@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { buildLyricsSongFileContent } from './exportLyricsSong';
+import { buildLyricsSongFileContent, toCamelCaseFileName } from './exportLyricsSong';
 import type { FuriganaLine } from './furiganaGenerator';
 
 const lyricsTypesPath = path.resolve(__dirname, '../lyrics/src/types.ts');
@@ -155,5 +155,28 @@ export default lyrics;
 
     expect(content).toContain('titleEnglish: "A \\"great\\" song \\\\ remix",');
     expect(content).toContain('titleJapanese: "「すごい」\\"歌\\" \\\\ リミックス",');
+  });
+});
+
+describe('toCamelCaseFileName', () => {
+  it('converts a multi-word title to lowerCamelCase', () => {
+    expect(toCamelCaseFileName('Beautiful Morning With You')).toBe('beautifulMorningWithYou');
+  });
+
+  it('starts with a lowercase letter for a single word', () => {
+    expect(toCamelCaseFileName('Namida')).toBe('namida');
+  });
+
+  it('normalizes all-caps words and punctuation separators', () => {
+    expect(toCamelCaseFileName("  DON'T STOP-the music!! ")).toBe('donTStopTheMusic');
+  });
+
+  it('keeps digits and strips accents', () => {
+    expect(toCamelCaseFileName('Café 1989 remix')).toBe('cafe1989Remix');
+  });
+
+  it('falls back to "lyrics" when the title has no usable characters', () => {
+    expect(toCamelCaseFileName('')).toBe('lyrics');
+    expect(toCamelCaseFileName('涙')).toBe('lyrics');
   });
 });
