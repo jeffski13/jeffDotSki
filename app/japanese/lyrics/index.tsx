@@ -9,6 +9,7 @@ import { renderFuriganaText } from "../shared/furiganaRuby";
 import { ParallelTextControls, ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel } from "../shared/parallelText";
 import aitai from "./src/aitai";
 import bayCity from "./src/bayCity";
+import beautifulMorningWithYou from "./src/beautifulMorningWithYou";
 import countryroad from "./src/countryroad";
 import departure from "./src/departure";
 import eikouNoKakehashi from "./src/eikouNoKakehashi";
@@ -29,6 +30,7 @@ import './styles.css';
 export const songsByKey: Record<string, LyricsSong> = {
   aitai,
   bayCity,
+  beautifulMorningWithYou,
   countryroad,
   departure,
   eikouNoKakehashi,
