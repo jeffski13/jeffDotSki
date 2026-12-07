@@ -44,13 +44,22 @@ export function buildLyricsSongFileContent({ titleEnglish, titleJapanese, kanjiT
   return `import type { LyricsSong } from "./types";\n\nconst lyrics: LyricsSong = {\n${fields.join('\n')}\n};\n\nexport default lyrics;\n`;
 }
 
-function slugify(title: string): string {
-  const slug = title
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-  return slug || 'lyrics';
+// Builds a lowerCamelCase file name (without extension) from a title, e.g.
+// "Beautiful Morning With You" -> "beautifulMorningWithYou". Accents are stripped and any
+// non-alphanumeric characters act as word separators.
+export function toCamelCaseFileName(title: string): string {
+  const words = title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean);
+  if (words.length === 0) return 'lyrics';
+  return words
+    .map((word, i) => {
+      const lower = word.toLowerCase();
+      return i === 0 ? lower : lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join('');
 }
 
 export function downloadLyricsSongFile(input: LyricsSongExportInput): void {
@@ -59,7 +68,7 @@ export function downloadLyricsSongFile(input: LyricsSongExportInput): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${slugify(input.titleEnglish)}.ts`;
+  a.download = `${toCamelCaseFileName(input.titleEnglish)}.ts`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
