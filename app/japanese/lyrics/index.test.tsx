@@ -130,7 +130,7 @@ describe('PracticeNihongoLyrics', () => {
       fireEvent.click(screen.getByLabelText('Romaji'));
 
       const saved = JSON.parse(window.localStorage.getItem('practiceNihongoLyrics.displaySettings')!);
-      expect(saved).toEqual({ showJp: true, showFurigana: true, showRomaji: true, lineByLine: false });
+      expect(saved).toEqual({ showJp: true, showFurigana: true, showRomaji: true, showGuitarTab: false, lineByLine: false });
 
       first.unmount();
 
@@ -178,6 +178,93 @@ describe('PracticeNihongoLyrics', () => {
       fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.bayCity.titleEnglish } });
       expect(screen.getByLabelText('Romaji')).toBeEnabled();
       expect(screen.getByLabelText('Romaji')).not.toBeChecked();
+    });
+  });
+
+  describe('guitar tab checkbox', () => {
+    beforeEach(() => {
+      window.localStorage.clear();
+    });
+
+    it.each(songs)('shows the Guitar Tab checkbox only when $titleEnglish has a guitar tab', (song) => {
+      renderComponent();
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
+
+      const checkbox = screen.queryByLabelText('Guitar Tab');
+      if (song.guitarTab?.length) {
+        expect(checkbox).toBeInTheDocument();
+      } else {
+        expect(checkbox).not.toBeInTheDocument();
+      }
+    });
+
+    it('shows the checkbox for Country Road, unchecked by default, and persists checking it', () => {
+      renderComponent();
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.countryroad.titleEnglish } });
+
+      const checkbox = screen.getByLabelText('Guitar Tab');
+      expect(checkbox).not.toBeChecked();
+
+      fireEvent.click(checkbox);
+      expect(checkbox).toBeChecked();
+      expect(JSON.parse(window.localStorage.getItem('practiceNihongoLyrics.displaySettings')!).showGuitarTab).toBe(true);
+    });
+
+    it('hides the checkbox when switching to a song without a guitar tab', () => {
+      renderComponent();
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.countryroad.titleEnglish } });
+      expect(screen.getByLabelText('Guitar Tab')).toBeInTheDocument();
+
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.bayCity.titleEnglish } });
+      expect(screen.queryByLabelText('Guitar Tab')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('showing the guitar tab', () => {
+    beforeEach(() => {
+      window.localStorage.clear();
+    });
+
+    it('replaces the lyric columns with the tab while checked, and restores them when unchecked', () => {
+      const song = songsByKey.countryroad;
+      const { container } = renderComponent();
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
+      expect(container.querySelector('.guitar-tab')).toBeNull();
+
+      fireEvent.click(screen.getByLabelText('Guitar Tab'));
+      const tabLines = container.querySelectorAll('.guitar-tab-line');
+      expect(tabLines).toHaveLength(song.guitarTab!.length);
+      expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(0);
+      expect(container.querySelectorAll('.guitar-tab-chords').length).toBeGreaterThan(0);
+
+      fireEvent.click(screen.getByLabelText('Guitar Tab'));
+      expect(container.querySelector('.guitar-tab')).toBeNull();
+      expect(container.querySelectorAll('.parallel-text-column').length).toBeGreaterThan(0);
+    });
+
+    it('uses the furigana tab while Furigana is checked and the plain tab otherwise', () => {
+      const song = songsByKey.countryroad;
+      const { container } = renderComponent();
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
+      fireEvent.click(screen.getByLabelText('Guitar Tab'));
+
+      expect(screen.getByLabelText('Furigana')).toBeChecked();
+      expect(container.querySelectorAll('.guitar-tab-line')).toHaveLength(song.guitarTabFurigana!.length);
+      expect(container.querySelectorAll('.guitar-tab-ruby').length).toBeGreaterThan(0);
+
+      fireEvent.click(screen.getByLabelText('Furigana'));
+      expect(container.querySelectorAll('.guitar-tab-line')).toHaveLength(song.guitarTab!.length);
+      expect(container.querySelectorAll('.guitar-tab-ruby')).toHaveLength(0);
+    });
+
+    it('shows lyrics for a song without a tab even when the saved setting is checked', () => {
+      const first = renderComponent();
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.countryroad.titleEnglish } });
+      fireEvent.click(screen.getByLabelText('Guitar Tab'));
+
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: songsByKey.bayCity.titleEnglish } });
+      expect(first.container.querySelector('.guitar-tab')).toBeNull();
+      expect(first.container.querySelectorAll('.parallel-text-column').length).toBeGreaterThan(0);
     });
   });
 

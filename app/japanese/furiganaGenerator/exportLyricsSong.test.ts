@@ -89,7 +89,9 @@ export default lyrics;
   });
 
   it('exports an object with exactly the properties of the LyricsSong type', () => {
-    const expected = lyricsSongPropertyNames();
+    // Guitar tabs are written by hand: the generator has no chord input to export them from.
+    const handWrittenOnly = ['guitarTab', 'guitarTabFurigana'];
+    const expected = lyricsSongPropertyNames().filter((name) => !handWrittenOnly.includes(name));
     expect(expected.length).toBeGreaterThan(0);
 
     for (const romajiText of ['', 'dare nimo misenai\nnamida ga atta']) {

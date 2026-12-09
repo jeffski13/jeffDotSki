@@ -6,7 +6,9 @@ import { useTextSize, DEFAULT_MAX_FONT_SIZE } from "../shared/textSizeControl";
 import { useShowScrollTop, ScrollTopButton } from "../shared/scrollTopButton";
 import { usePersistedBooleanSettings } from "../shared/persistedSettings";
 import { renderFuriganaText } from "../shared/furiganaRuby";
+import { furiganaToKanji } from "../shared/furiganaText";
 import { ParallelTextControls, ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel } from "../shared/parallelText";
+import { GuitarTab } from "./guitarTab";
 import aitai from "./src/aitai";
 import bayCity from "./src/bayCity";
 import beautifulMorningWithYou from "./src/beautifulMorningWithYou";
@@ -64,6 +66,7 @@ const DEFAULT_DISPLAY_SETTINGS = {
   showJp: false,
   showFurigana: true,
   showRomaji: false,
+  showGuitarTab: false,
   lineByLine: false,
 };
 
@@ -106,7 +109,7 @@ export default function WebPage() {
     );
   };
   const [displaySettings, setDisplaySettings] = usePersistedBooleanSettings(DISPLAY_SETTINGS_KEY, DEFAULT_DISPLAY_SETTINGS);
-  const { showJp, showFurigana, showRomaji, lineByLine } = displaySettings;
+  const { showJp, showFurigana, showRomaji, showGuitarTab, lineByLine } = displaySettings;
   const [fontSize, setFontSize] = useTextSize(FONT_SIZE_KEY, { defaultSize: 30 });
   const showScrollTop = useShowScrollTop();
 
@@ -126,6 +129,11 @@ export default function WebPage() {
   const hasJp = song.jp.length > 0;
   const hasRomaji = song.romaji.length > 0;
   const hasFurigana = (song.furigana?.length ?? 0) > 0;
+  const plainTab = song.guitarTab?.length ? song.guitarTab : song.guitarTabFurigana?.map(furiganaToKanji);
+  const furiganaTab = song.guitarTabFurigana?.length ? song.guitarTabFurigana : undefined;
+  // The Furigana checkbox picks the tab with readings when the song has one.
+  const tabLines = (showFurigana && furiganaTab) || plainTab || [];
+  const hasGuitarTab = tabLines.length > 0;
 
   const lines = useMemo(
     () => zipLines({ jp: song.jp, rom: song.romaji, furigana: song.furigana }),
@@ -167,18 +175,26 @@ export default function WebPage() {
             { id: "show-jp", label: "Japanese", checked: showJp, disabled: !hasJp, onChange: setSetting("showJp") },
             { id: "show-furigana", label: "Furigana", checked: showFurigana, disabled: !hasFurigana, onChange: setSetting("showFurigana") },
             { id: "show-romaji", label: "Romaji ", checked: showRomaji, disabled: !hasRomaji, onChange: setSetting("showRomaji") },
+            ...(hasGuitarTab
+              ? [{ id: "show-guitar-tab", label: "Guitar Tab", checked: showGuitarTab, onChange: setSetting("showGuitarTab") }]
+              : []),
             { id: "line-by-line", label: "Line by line", checked: lineByLine, onChange: setSetting("lineByLine") },
           ]}
           fontSize={fontSize}
           onFontSizeChange={setFontSize}
         />
-        <ParallelTextView
-          lines={lines}
-          channels={enabledChannels}
-          lineByLine={lineByLine}
-          fontSize={fontSize}
-          isSeparator={(line) => isSeparatorLine(line.jp) || isSeparatorLine(line.rom)}
-        />
+        {hasGuitarTab && showGuitarTab ? (
+          // The tab already contains the lyrics, so it replaces the lyric columns.
+          <GuitarTab lines={tabLines} fontSize={fontSize} />
+        ) : (
+          <ParallelTextView
+            lines={lines}
+            channels={enabledChannels}
+            lineByLine={lineByLine}
+            fontSize={fontSize}
+            isSeparator={(line) => isSeparatorLine(line.jp) || isSeparatorLine(line.rom)}
+          />
+        )}
         <footer className="lyrics-disclaimer">
           <p className="mb-0">
             <strong>Disclaimer:</strong> The song lyrics, translations, and transliterations on this

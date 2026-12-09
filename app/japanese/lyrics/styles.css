@@ -26,3 +26,44 @@
     line-height: 1.5;
 }
 
+
+#japanese-lyrics .guitar-tab {
+    /* Fonts whose Japanese glyphs are exactly two Latin columns wide keep chords aligned. */
+    font-family: "Osaka-Mono", "MS Gothic", "Noto Sans Mono CJK JP", "Sarasa Mono J", monospace;
+    white-space: pre;
+    overflow-x: auto;
+    line-height: 1.3;
+}
+
+#japanese-lyrics .guitar-tab-section {
+    font-weight: bold;
+    margin-top: 0.5em;
+}
+
+[data-bs-theme="light"] #japanese-lyrics .guitar-tab-chords {
+    color: #0b5ed7;
+}
+
+[data-bs-theme="dark"] #japanese-lyrics .guitar-tab-chords {
+    color: #6ea8fe;
+}
+
+#japanese-lyrics .guitar-tab-furigana {
+    /* Room for the readings drawn above the kanji. */
+    padding-top: 0.6em;
+}
+
+#japanese-lyrics .guitar-tab-ruby {
+    position: relative;
+}
+
+#japanese-lyrics .guitar-tab-rt {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.5em;
+    line-height: 1;
+    white-space: nowrap;
+    user-select: none;
+}
