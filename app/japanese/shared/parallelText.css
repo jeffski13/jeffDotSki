@@ -25,7 +25,8 @@
 .parallel-text-checkbox-sections {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    /* Options sharing a row match the tallest (e.g. one showing its sub-options), so dividers run full height. */
+    align-items: stretch;
     column-gap: 1.5rem;
     row-gap: 0.5rem;
 }
@@ -33,7 +34,8 @@
 .parallel-text-checkbox-group {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    /* Options sharing a row match the tallest (e.g. one showing its sub-options), so dividers run full height. */
+    align-items: stretch;
     /* Same as the gap between the groups, so every divider is evenly spaced. */
     column-gap: 1.5rem;
     row-gap: 0.5rem;
