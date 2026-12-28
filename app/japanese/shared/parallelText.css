@@ -50,6 +50,20 @@
     border-left-color: #dbdee0;
 }
 
+.parallel-text-label-short {
+    display: none;
+}
+
+@media (max-width: 575px) {
+    .parallel-text-label-full {
+        display: none;
+    }
+
+    .parallel-text-label-short {
+        display: inline;
+    }
+}
+
 .parallel-text-suboptions {
     margin-left: 1.5rem;
     font-size: 0.9em;

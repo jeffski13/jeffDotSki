@@ -213,6 +213,29 @@ describe('ParallelTextControls', () => {
     expect(screen.queryByLabelText('Child')).toBeNull();
   });
 
+  it('renders a short label beside the full one, keeping the full one as the accessible name', () => {
+    render(
+      <ParallelTextControls
+        options={[
+          { id: 'opt-romaji', label: 'Romaji', shortLabel: 'Rom', checked: false, onChange: () => {} },
+          { id: 'opt-plain', label: 'Plain', checked: false, onChange: () => {} },
+        ]}
+        fontSize={16}
+        onFontSizeChange={() => {}}
+      />
+    );
+
+    const romaji = screen.getByRole('checkbox', { name: 'Romaji' });
+    expect(romaji).toHaveAttribute('id', 'opt-romaji');
+    expect(screen.getByText('Romaji')).toHaveClass('parallel-text-label-full');
+    expect(screen.getByText('Rom')).toHaveClass('parallel-text-label-short');
+    expect(screen.getByText('Rom')).toHaveAttribute('aria-hidden', 'true');
+
+    const plain = screen.getByRole('checkbox', { name: 'Plain' });
+    expect(plain).not.toHaveAttribute('aria-label');
+    expect(screen.getByText('Plain')).not.toHaveClass('parallel-text-label-full');
+  });
+
   it('puts layout options in their own group after the display options', () => {
     const { container } = render(
       <ParallelTextControls

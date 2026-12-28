@@ -115,6 +115,8 @@ export function ParallelTextView<T>({ lines, channels, lineByLine, fontSize, isS
 export type ParallelTextOption = {
   id: string;
   label: ReactNode;
+  // Shown in place of `label` on small screens, e.g. "Rom" for "Romaji". Needs a string `label`.
+  shortLabel?: string;
   checked: boolean;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
@@ -129,7 +131,17 @@ function ParallelTextOptionCheck({ option }: { option: ParallelTextOption }) {
       <Form.Check
         type="checkbox"
         id={option.id}
-        label={option.label}
+        label={
+          option.shortLabel ? (
+            <>
+              <span className="parallel-text-label-full">{option.label}</span>
+              <span className="parallel-text-label-short" aria-hidden="true">{option.shortLabel}</span>
+            </>
+          ) : (
+            option.label
+          )
+        }
+        aria-label={option.shortLabel && typeof option.label === 'string' ? option.label : undefined}
         checked={option.checked}
         disabled={option.disabled}
         onChange={(e) => option.onChange(e.target.checked)}

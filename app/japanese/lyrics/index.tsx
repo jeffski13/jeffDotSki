@@ -204,30 +204,32 @@ export default function WebPage() {
             {
               id: "show-jp",
               label: "Japanese",
+              shortLabel: "Jap",
               checked: showJp,
               disabled: !hasJapanese,
               onChange: setSetting("showJp"),
               children: [
-                { id: "jp-furigana", label: "Furigana", checked: jpFurigana, disabled: !hasFurigana, onChange: setSetting("jpFurigana") },
+                { id: "jp-furigana", label: "Furigana", shortLabel: "Furi", checked: jpFurigana, disabled: !hasFurigana, onChange: setSetting("jpFurigana") },
               ],
             },
-            { id: "show-romaji", label: "Romaji", checked: showRomaji, disabled: !hasRomaji, onChange: setSetting("showRomaji") },
+            { id: "show-romaji", label: "Romaji", shortLabel: "Rom", checked: showRomaji, disabled: !hasRomaji, onChange: setSetting("showRomaji") },
             ...(hasGuitarTab
               ? [
                   {
                     id: "show-guitar-tab",
                     label: "Guitar Tab",
+                    shortLabel: "Guitar",
                     checked: showGuitarTab,
                     onChange: setSetting("showGuitarTab"),
                     children: [
-                      { id: "tab-furigana", label: "Furigana", checked: tabFurigana, disabled: !furiganaTab, onChange: setSetting("tabFurigana") },
+                      { id: "tab-furigana", label: "Furigana", shortLabel: "Furi", checked: tabFurigana, disabled: !furiganaTab, onChange: setSetting("tabFurigana") },
                     ],
                   },
                 ]
               : []),
           ]}
           layoutOptions={[
-            { id: "line-by-line", label: "Line by line", checked: lineByLine, onChange: setSetting("lineByLine") },
+            { id: "line-by-line", label: "Line by line", shortLabel: "Line", checked: lineByLine, onChange: setSetting("lineByLine") },
           ]}
           fontSize={fontSize}
           onFontSizeChange={setFontSize}
