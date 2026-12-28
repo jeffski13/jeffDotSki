@@ -6,6 +6,13 @@ export type LyricsSong = {
   jp: string[];
   romaji: string[];
   furigana?: string[];
+  /** Chord lines above lyric lines, in a monospaced layout. Shown by the "Guitar Tab" checkbox. */
+  guitarTab?: string[];
+  /**
+   * The same tab with 漢字（かんじ）readings on the lyric lines. Chord lines are spaced for the
+   * plain text, since the readings are drawn above the kanji and take no width.
+   */
+  guitarTabFurigana?: string[];
 };
 
 /** Title shown in the song dropdown, e.g. "いつか (Itsuka)" or "Departure". */

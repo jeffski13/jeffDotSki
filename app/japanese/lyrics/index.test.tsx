@@ -54,92 +54,104 @@ describe('PracticeNihongoLyrics', () => {
   });
 
   describe('display mode checkboxes', () => {
-    const song = songs.find((s) => s.titleEnglish === 'Bay City')!;
+    const song = songsByKey.bayCity;
     const jpLine = song.jp[0];
     const romajiLine = song.romaji[0];
+    const SETTINGS_KEY = 'practiceNihongoLyrics.displaySettings.v2';
+
+    const selectSong = (title: string) => fireEvent.change(screen.getByRole('combobox'), { target: { value: title } });
+    const jpFurigana = () => document.getElementById('jp-furigana') as HTMLInputElement | null;
 
     beforeEach(() => {
       window.localStorage.clear();
     });
 
-    it('defaults to only Furigana checked, with Japanese and Romaji unchecked', () => {
+    it('defaults to Japanese with furigana, Romaji unchecked', () => {
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
+      selectSong(song.titleEnglish);
 
-      expect(screen.getByLabelText('Japanese')).not.toBeChecked();
-      expect(screen.getByLabelText('Furigana')).toBeChecked();
+      expect(screen.getByLabelText('Japanese')).toBeChecked();
+      expect(jpFurigana()).toBeChecked();
       expect(screen.getByLabelText('Romaji')).not.toBeChecked();
 
-      expect(container.textContent).not.toContain(jpLine);
-      expect(container.textContent).not.toContain(romajiLine);
+      expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(1);
       expect(container.querySelectorAll('ruby').length).toBeGreaterThan(0);
+      expect(container.textContent).not.toContain(romajiLine);
     });
 
-    it('shows the Japanese column once its checkbox is checked', () => {
+    it('shows plain Japanese, without readings, when its Furigana option is unchecked', () => {
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
+      selectSong(song.titleEnglish);
 
-      fireEvent.click(screen.getByLabelText('Japanese'));
+      fireEvent.click(jpFurigana()!);
 
+      expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(1);
+      expect(container.querySelectorAll('ruby')).toHaveLength(0);
       expect(container.textContent).toContain(jpLine);
-      expect(container.textContent).not.toContain(romajiLine);
-      expect(container.querySelectorAll('ruby').length).toBeGreaterThan(0);
     });
 
-    it('shows the Romaji column once its checkbox is checked, leaving the others', () => {
+    it('shows the Furigana option only while Japanese is checked', () => {
       const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
+      selectSong(song.titleEnglish);
 
       fireEvent.click(screen.getByLabelText('Japanese'));
+      expect(jpFurigana()).toBeNull();
+      expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(0);
+
+      fireEvent.click(screen.getByLabelText('Japanese'));
+      expect(jpFurigana()).toBeChecked();
+    });
+
+    it('shows Japanese and Romaji side by side when both are checked', () => {
+      const { container } = renderComponent();
+      selectSong(song.titleEnglish);
+
       fireEvent.click(screen.getByLabelText('Romaji'));
 
-      expect(container.textContent).toContain(jpLine);
-      expect(container.textContent).toContain(romajiLine);
-      expect(container.querySelectorAll('ruby').length).toBeGreaterThan(0);
+      const columns = container.querySelectorAll('.parallel-text-column');
+      expect(columns).toHaveLength(2);
+      expect(columns[0].querySelectorAll('ruby').length).toBeGreaterThan(0);
+      expect(columns[1].textContent).toContain(romajiLine);
     });
 
-    it('hides the Furigana column when its checkbox is unchecked, leaving the others', () => {
-      const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
-
-      fireEvent.click(screen.getByLabelText('Japanese'));
-      fireEvent.click(screen.getByLabelText('Furigana'));
-
-      expect(container.textContent).toContain(jpLine);
-      expect(container.textContent).not.toContain(romajiLine);
-      expect(container.querySelectorAll('ruby')).toHaveLength(0);
-    });
-
-    it('re-hides a column when its checkbox is unchecked again', () => {
-      const { container } = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
-      const jpCheckbox = screen.getByLabelText('Japanese');
-
-      fireEvent.click(jpCheckbox);
-      expect(container.textContent).toContain(jpLine);
-
-      fireEvent.click(jpCheckbox);
-      expect(container.textContent).not.toContain(jpLine);
+    it('keeps Line by line in its own group, apart from the display options', () => {
+      renderComponent();
+      const layoutGroup = screen.getByLabelText('Line by line').closest('.parallel-text-checkbox-group');
+      expect(layoutGroup).toHaveClass('parallel-text-checkbox-group--layout');
+      expect(layoutGroup).not.toContainElement(screen.getByLabelText('Japanese'));
     });
 
     it('persists display settings to localStorage and restores them on reload', () => {
       const first = renderComponent();
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
+      selectSong(song.titleEnglish);
 
-      fireEvent.click(screen.getByLabelText('Japanese'));
+      fireEvent.click(jpFurigana()!);
       fireEvent.click(screen.getByLabelText('Romaji'));
 
-      const saved = JSON.parse(window.localStorage.getItem('practiceNihongoLyrics.displaySettings')!);
-      expect(saved).toEqual({ showJp: true, showFurigana: true, showRomaji: true, lineByLine: false });
+      const saved = JSON.parse(window.localStorage.getItem(SETTINGS_KEY)!);
+      expect(saved).toEqual({
+        showJp: true,
+        jpFurigana: false,
+        showRomaji: true,
+        showGuitarTab: false,
+        tabFurigana: true,
+        lineByLine: false,
+      });
 
       first.unmount();
 
       const second = renderComponent();
       expect(screen.getByLabelText('Japanese')).toBeChecked();
-      expect(screen.getByLabelText('Furigana')).toBeChecked();
+      expect(jpFurigana()).not.toBeChecked();
       expect(screen.getByLabelText('Romaji')).toBeChecked();
       expect(second.container.textContent).toContain(jpLine);
       expect(second.container.textContent).toContain(romajiLine);
+    });
+
+    it('ignores settings saved by the old checkbox layout', () => {
+      window.localStorage.setItem('practiceNihongoLyrics.displaySettings', JSON.stringify({ showJp: false, showFurigana: true }));
+      renderComponent();
+      expect(screen.getByLabelText('Japanese')).toBeChecked();
     });
   });
 
@@ -152,12 +164,15 @@ describe('PracticeNihongoLyrics', () => {
       renderComponent();
       fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
-      expect((screen.getByLabelText('Japanese') as HTMLInputElement).disabled).toBe(song.jp.length === 0);
+      const hasJapanese = song.jp.length > 0 || !!song.furigana?.length;
+      expect((screen.getByLabelText('Japanese') as HTMLInputElement).disabled).toBe(!hasJapanese);
       expect((screen.getByLabelText('Romaji') as HTMLInputElement).disabled).toBe(song.romaji.length === 0);
-      expect((screen.getByLabelText('Furigana') as HTMLInputElement).disabled).toBe(!song.furigana?.length);
+      if (hasJapanese) {
+        expect((document.getElementById('jp-furigana') as HTMLInputElement).disabled).toBe(!song.furigana?.length);
+      }
     });
 
-    it('disables Romaji and hides its column for a song with no romaji lines', () => {
+    it('disables Romaji for a song with no romaji lines', () => {
       const song = songsByKey.aitai;
       expect(song.romaji).toHaveLength(0);
 
@@ -166,7 +181,6 @@ describe('PracticeNihongoLyrics', () => {
 
       expect(screen.getByLabelText('Romaji')).toBeDisabled();
       expect(screen.getByLabelText('Japanese')).toBeEnabled();
-      // Only the Furigana column remains.
       expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(1);
     });
 
@@ -181,8 +195,101 @@ describe('PracticeNihongoLyrics', () => {
     });
   });
 
+  describe('guitar tab', () => {
+    const song = songsByKey.countryroad;
+    const selectSong = (title: string) => fireEvent.change(screen.getByRole('combobox'), { target: { value: title } });
+    const tabFurigana = () => document.getElementById('tab-furigana') as HTMLInputElement | null;
+
+    beforeEach(() => {
+      window.localStorage.clear();
+    });
+
+    it.each(songs)('shows the Guitar Tab checkbox only when $titleEnglish has a guitar tab', (s) => {
+      renderComponent();
+      selectSong(s.titleEnglish);
+
+      const checkbox = screen.queryByLabelText('Guitar Tab');
+      if (s.guitarTab?.length || s.guitarTabFurigana?.length) {
+        expect(checkbox).toBeInTheDocument();
+      } else {
+        expect(checkbox).not.toBeInTheDocument();
+      }
+    });
+
+    it('is unchecked by default, with its Furigana option shown once checked', () => {
+      renderComponent();
+      selectSong(song.titleEnglish);
+
+      expect(screen.getByLabelText('Guitar Tab')).not.toBeChecked();
+      expect(tabFurigana()).toBeNull();
+
+      fireEvent.click(screen.getByLabelText('Guitar Tab'));
+      expect(tabFurigana()).toBeChecked();
+      expect(JSON.parse(window.localStorage.getItem('practiceNihongoLyrics.displaySettings.v2')!).showGuitarTab).toBe(true);
+    });
+
+    it('hides the checkbox when switching to a song without a guitar tab', () => {
+      renderComponent();
+      selectSong(song.titleEnglish);
+      expect(screen.getByLabelText('Guitar Tab')).toBeInTheDocument();
+
+      selectSong(songsByKey.bayCity.titleEnglish);
+      expect(screen.queryByLabelText('Guitar Tab')).not.toBeInTheDocument();
+    });
+
+    it('shows the whole tab as its own column beside Japanese and Romaji', () => {
+      const { container } = renderComponent();
+      selectSong(song.titleEnglish);
+
+      fireEvent.click(screen.getByLabelText('Guitar Tab'));
+      let columns = container.querySelectorAll('.parallel-text-column');
+      expect(columns).toHaveLength(2);
+      expect(columns[1].querySelectorAll('.guitar-tab-line')).toHaveLength(song.guitarTabFurigana!.length);
+      expect(columns[1].querySelectorAll('.guitar-tab-chords').length).toBeGreaterThan(0);
+
+      fireEvent.click(screen.getByLabelText('Japanese'));
+      columns = container.querySelectorAll('.parallel-text-column');
+      expect(columns).toHaveLength(1);
+      expect(columns[0].querySelector('.guitar-tab')).not.toBeNull();
+    });
+
+    it('uses the tab with readings while its Furigana option is checked, and the plain tab otherwise', () => {
+      const { container } = renderComponent();
+      selectSong(song.titleEnglish);
+      fireEvent.click(screen.getByLabelText('Japanese'));
+      fireEvent.click(screen.getByLabelText('Guitar Tab'));
+
+      expect(container.querySelectorAll('.guitar-tab-ruby').length).toBeGreaterThan(0);
+
+      fireEvent.click(tabFurigana()!);
+      expect(container.querySelectorAll('.guitar-tab-line')).toHaveLength(song.guitarTab!.length);
+      expect(container.querySelectorAll('.guitar-tab-ruby')).toHaveLength(0);
+    });
+
+    it('keeps its Furigana option separate from the Japanese one', () => {
+      const { container } = renderComponent();
+      selectSong(song.titleEnglish);
+      fireEvent.click(screen.getByLabelText('Guitar Tab'));
+
+      fireEvent.click(document.getElementById('jp-furigana')!);
+      expect(tabFurigana()).toBeChecked();
+      expect(container.querySelectorAll('ruby')).toHaveLength(0);
+      expect(container.querySelectorAll('.guitar-tab-ruby').length).toBeGreaterThan(0);
+    });
+
+    it('shows lyrics for a song without a tab even when the saved setting is checked', () => {
+      const { container } = renderComponent();
+      selectSong(song.titleEnglish);
+      fireEvent.click(screen.getByLabelText('Guitar Tab'));
+
+      selectSong(songsByKey.bayCity.titleEnglish);
+      expect(container.querySelector('.guitar-tab')).toBeNull();
+      expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(1);
+    });
+  });
+
   describe('line by line mode', () => {
-    const song = songs.find((s) => s.titleEnglish === 'Bay City')!;
+    const song = songsByKey.bayCity;
     const jpLine = song.jp[0];
     const romajiLine = song.romaji[0];
 
@@ -190,7 +297,7 @@ describe('PracticeNihongoLyrics', () => {
       window.localStorage.clear();
     });
 
-    it('defaults to unchecked, showing language options grouped into columns', () => {
+    it('defaults to unchecked, showing the display options in columns', () => {
       const { container } = renderComponent();
       fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
@@ -199,23 +306,49 @@ describe('PracticeNihongoLyrics', () => {
       expect(container.querySelectorAll('.parallel-text-group')).toHaveLength(0);
     });
 
-    it('interleaves furigana, kanji, and romaji per line when checked', () => {
+    it('interleaves Japanese and romaji per line when checked', () => {
       const { container } = renderComponent();
       fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
-      fireEvent.click(screen.getByLabelText('Japanese'));
+      fireEvent.click(document.getElementById('jp-furigana')!);
       fireEvent.click(screen.getByLabelText('Romaji'));
       fireEvent.click(screen.getByLabelText('Line by line'));
 
       expect(container.querySelectorAll('.parallel-text-column')).toHaveLength(0);
-      const groups = container.querySelectorAll('.parallel-text-group');
-      expect(groups.length).toBeGreaterThan(0);
+      const firstGroupLines = container.querySelectorAll('.parallel-text-group')[0].querySelectorAll('.parallel-text-line');
+      expect(firstGroupLines).toHaveLength(2);
+      expect(firstGroupLines[0].textContent).toBe(jpLine);
+      expect(firstGroupLines[1].textContent).toBe(romajiLine);
+    });
 
-      const firstGroupLines = groups[0].querySelectorAll('.parallel-text-line');
-      expect(firstGroupLines).toHaveLength(3);
-      expect(firstGroupLines[0].querySelector('ruby')).not.toBeNull();
-      expect(firstGroupLines[1].textContent).toBe(jpLine);
-      expect(firstGroupLines[2].textContent).toBe(romajiLine);
+    it('shows each line\'s chords and tab lyric with the Japanese line', () => {
+      const tabSong = songsByKey.countryroad;
+      const { container } = renderComponent();
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: tabSong.titleEnglish } });
+      fireEvent.click(screen.getByLabelText('Guitar Tab'));
+      fireEvent.click(document.getElementById('tab-furigana')!);
+      fireEvent.click(screen.getByLabelText('Line by line'));
+
+      const groups = container.querySelectorAll('.parallel-text-group');
+      expect(groups).toHaveLength(tabSong.jp.length);
+
+      // The first line: the intro and chorus heading, then the chord line above the lyric.
+      const firstTab = groups[0].querySelector('.guitar-tab--inline')!;
+      const firstGroupLines = groups[0].querySelectorAll(':scope > .parallel-text-line');
+      expect(firstGroupLines).toHaveLength(2);
+      expect(firstGroupLines[0].textContent).toBe(tabSong.jp[0]);
+      const tabLines = Array.from(firstTab.querySelectorAll('.guitar-tab-line')).map((l) => l.textContent);
+      expect(tabLines).toEqual(['[Intro]', 'G  G/D  x4', '[Chorus]', '            G', 'カントリー・ロード']);
+
+      // Separator lines show the separator only, with no tab.
+      const separatorIdx = tabSong.jp.findIndex((l) => l.startsWith('---'));
+      expect(groups[separatorIdx].querySelector('.guitar-tab')).toBeNull();
+
+      // Every lyric line of the tab appears exactly once.
+      const shownLyrics = Array.from(container.querySelectorAll('.guitar-tab-line'))
+        .map((l) => l.textContent!)
+        .filter((l) => /[ぁ-んァ-ン一-鿿]/.test(l) && !l.startsWith('['));
+      expect(shownLyrics).toHaveLength(tabSong.guitarTab!.filter((l) => /[ぁ-んァ-ン一-鿿]/.test(l)).length);
     });
   });
 
