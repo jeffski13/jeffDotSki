@@ -83,10 +83,10 @@
     position: absolute;
     /* Under the centre of the parent's checkbox, 1.5rem - 0.5rem to the left. */
     left: calc(-1rem - 1px);
-    /* From the bottom of the parent's checkbox... */
-    top: -0.375rem;
+    /* From a small gap below the parent's checkbox (whose bottom is 0.375rem up)... */
+    top: -0.175rem;
     /* ...down to the centre of this checkbox (0.25em margin + half its 1em height)... */
-    height: calc(0.375rem + 0.75em + 1px);
+    height: calc(0.175rem + 0.75em + 1px);
     /* ...and across to just short of it. */
     width: calc(1rem - 0.2em);
     border-left: 2px solid #777;
