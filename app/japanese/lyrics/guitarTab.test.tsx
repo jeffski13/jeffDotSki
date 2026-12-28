@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 /// <reference types="@testing-library/jest-dom" />
 import { render } from '@testing-library/react';
-import { GuitarTab, isChordLine, isSectionLine } from './guitarTab';
+import { GuitarTab, isChordLine, isSectionLine, isTabLyricLine, tabChunksForRows } from './guitarTab';
 
 describe('isChordLine', () => {
   it.each(['G', '            G', 'D      Em     C', 'Em    D/F#      G', 'D     D7', 'G  G/D  x4', 'Cmaj7 Asus4 Bb'])(
@@ -62,5 +62,57 @@ describe('GuitarTab', () => {
     expect(line).not.toHaveClass('guitar-tab-furigana');
     expect(line.querySelector('.guitar-tab-ruby')).toBeNull();
     expect(line.textContent).toBe('カントリー・ロード（カントリー・ロード）');
+  });
+});
+
+describe('isTabLyricLine', () => {
+  it('accepts sung lines only', () => {
+    expect(isTabLyricLine('カントリー・ロード')).toBe(true);
+    expect(isTabLyricLine('この道（みち） ずっと')).toBe(true);
+    expect(isTabLyricLine('D      Em')).toBe(false);
+    expect(isTabLyricLine('[Chorus]')).toBe(false);
+    expect(isTabLyricLine('-----')).toBe(false);
+    expect(isTabLyricLine('  ')).toBe(false);
+  });
+});
+
+describe('tabChunksForRows', () => {
+  const tab = ['[Intro]', 'G', '-----', '[Chorus]', 'G', 'いち', 'D', 'に', '-----', '[Verse]', 'C', 'さん', 'G'];
+
+  it('pairs each tab lyric, with the chords and headings above it, with the next lyric row', () => {
+    expect(tabChunksForRows(tab, [true, true, false, true])).toEqual([
+      ['[Intro]', 'G', '[Chorus]', 'G', 'いち'],
+      ['D', 'に'],
+      null,
+      ['[Verse]', 'C', 'さん', 'G'],
+    ]);
+  });
+
+  it('adds extra tab lyrics to the last lyric row', () => {
+    expect(tabChunksForRows(tab, [true, false, true])).toEqual([
+      ['[Intro]', 'G', '[Chorus]', 'G', 'いち'],
+      null,
+      ['D', 'に', '[Verse]', 'C', 'さん', 'G'],
+    ]);
+  });
+
+  it('leaves rows beyond the tab\'s lyrics empty', () => {
+    expect(tabChunksForRows(['C', 'いち'], [true, true])).toEqual([['C', 'いち'], null]);
+  });
+
+  it('returns no chunks when there are no lyric rows', () => {
+    expect(tabChunksForRows(tab, [false, false])).toEqual([null, null]);
+    expect(tabChunksForRows(tab, [])).toEqual([]);
+  });
+});
+
+describe('GuitarTab inline', () => {
+  it('renders with spans so it can sit inside a paragraph', () => {
+    const { container } = render(<p><GuitarTab lines={['G', 'いち']} inline /></p>);
+    const tab = container.querySelector('.guitar-tab')!;
+    expect(tab.tagName).toBe('SPAN');
+    expect(tab).toHaveClass('guitar-tab--inline');
+    expect(tab.querySelectorAll('span.guitar-tab-line')).toHaveLength(2);
+    expect(tab.getAttribute('style')).toBeNull();
   });
 });

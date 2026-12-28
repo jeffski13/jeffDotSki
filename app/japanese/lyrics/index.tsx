@@ -8,7 +8,7 @@ import { usePersistedBooleanSettings } from "../shared/persistedSettings";
 import { renderFuriganaText } from "../shared/furiganaRuby";
 import { furiganaToKanji } from "../shared/furiganaText";
 import { ParallelTextControls, ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel } from "../shared/parallelText";
-import { GuitarTab } from "./guitarTab";
+import { GuitarTab, tabChunksForRows } from "./guitarTab";
 import aitai from "./src/aitai";
 import bayCity from "./src/bayCity";
 import beautifulMorningWithYou from "./src/beautifulMorningWithYou";
@@ -60,13 +60,16 @@ function songForQueryTitle(queryTitle: string | null): LyricsSong | undefined {
   return songs.find((s) => s.titleEnglish.toLowerCase() === wanted);
 }
 
-const DISPLAY_SETTINGS_KEY = "practiceNihongoLyrics.displaySettings";
+// v2: Japanese and Furigana became one Japanese column with a Furigana setting, so settings
+// saved by the old layout (e.g. showJp: false meaning "no plain-kanji column") don't carry over.
+const DISPLAY_SETTINGS_KEY = "practiceNihongoLyrics.displaySettings.v2";
 
 const DEFAULT_DISPLAY_SETTINGS = {
-  showJp: false,
-  showFurigana: true,
+  showJp: true,
+  jpFurigana: true,
   showRomaji: false,
   showGuitarTab: false,
+  tabFurigana: true,
   lineByLine: false,
 };
 
@@ -81,6 +84,10 @@ function loadSelectedSongIndex(): number {
   } catch {
     return 0;
   }
+}
+
+function isSeparator(line: { jp: string; rom: string }): boolean {
+  return isSeparatorLine(line.jp) || isSeparatorLine(line.rom);
 }
 
 const FONT_SIZE_KEY = "practiceNihongoLyrics.fontSize";
@@ -109,7 +116,7 @@ export default function WebPage() {
     );
   };
   const [displaySettings, setDisplaySettings] = usePersistedBooleanSettings(DISPLAY_SETTINGS_KEY, DEFAULT_DISPLAY_SETTINGS);
-  const { showJp, showFurigana, showRomaji, showGuitarTab, lineByLine } = displaySettings;
+  const { showJp, jpFurigana, showRomaji, showGuitarTab, tabFurigana, lineByLine } = displaySettings;
   const [fontSize, setFontSize] = useTextSize(FONT_SIZE_KEY, { defaultSize: 30 });
   const showScrollTop = useShowScrollTop();
 
@@ -129,10 +136,13 @@ export default function WebPage() {
   const hasJp = song.jp.length > 0;
   const hasRomaji = song.romaji.length > 0;
   const hasFurigana = (song.furigana?.length ?? 0) > 0;
+  const hasJapanese = hasJp || hasFurigana;
   const plainTab = song.guitarTab?.length ? song.guitarTab : song.guitarTabFurigana?.map(furiganaToKanji);
   const furiganaTab = song.guitarTabFurigana?.length ? song.guitarTabFurigana : undefined;
-  // The Furigana checkbox picks the tab with readings when the song has one.
-  const tabLines = (showFurigana && furiganaTab) || plainTab || [];
+  const tabLines = useMemo(
+    () => (tabFurigana && furiganaTab) || plainTab || [],
+    [tabFurigana, furiganaTab, plainTab]
+  );
   const hasGuitarTab = tabLines.length > 0;
 
   const lines = useMemo(
@@ -140,20 +150,39 @@ export default function WebPage() {
     [song]
   );
 
+  // Line by line, each lyric row gets the tab's chords and lyric for that line.
+  const tabChunks = useMemo(
+    () =>
+      tabChunksForRows(
+        tabLines,
+        lines.map((line) => !isSeparator(line) && !!(line.jp || line.furigana || line.rom).trim())
+      ),
+    [tabLines, lines]
+  );
+
   type Line = (typeof lines)[number];
   const enabledChannels = useMemo(() => {
     const channels: ParallelTextChannel<Line>[] = [];
-    if (hasFurigana && showFurigana) {
-      channels.push({ key: "furigana", render: (line, idx) => renderFuriganaText(line.furigana, `furigana-${idx}`) });
-    }
-    if (hasJp && showJp) {
-      channels.push({ key: "jp", render: (line) => line.jp });
+    if (hasJapanese && showJp) {
+      const useFurigana = hasFurigana && jpFurigana;
+      channels.push({
+        key: "jp",
+        render: (line, idx) =>
+          useFurigana ? renderFuriganaText(line.furigana, `furigana-${idx}`) : line.jp || furiganaToKanji(line.furigana),
+      });
     }
     if (hasRomaji && showRomaji) {
       channels.push({ key: "romaji", render: (line) => line.rom });
     }
+    if (hasGuitarTab && showGuitarTab) {
+      channels.push({
+        key: "guitar-tab",
+        render: (_line, idx) => (tabChunks[idx] ? <GuitarTab lines={tabChunks[idx]} inline /> : null),
+        renderColumn: () => <GuitarTab lines={tabLines} />,
+      });
+    }
     return channels;
-  }, [hasFurigana, showFurigana, hasJp, showJp, hasRomaji, showRomaji]);
+  }, [hasJapanese, showJp, hasFurigana, jpFurigana, hasRomaji, showRomaji, hasGuitarTab, showGuitarTab, tabChunks, tabLines]);
 
   return (
     <div id="japanese-lyrics">
@@ -172,29 +201,44 @@ export default function WebPage() {
             </Form.Select>
           }
           options={[
-            { id: "show-jp", label: "Japanese", checked: showJp, disabled: !hasJp, onChange: setSetting("showJp") },
-            { id: "show-furigana", label: "Furigana", checked: showFurigana, disabled: !hasFurigana, onChange: setSetting("showFurigana") },
-            { id: "show-romaji", label: "Romaji ", checked: showRomaji, disabled: !hasRomaji, onChange: setSetting("showRomaji") },
+            {
+              id: "show-jp",
+              label: "Japanese",
+              checked: showJp,
+              disabled: !hasJapanese,
+              onChange: setSetting("showJp"),
+              children: [
+                { id: "jp-furigana", label: "Furigana", checked: jpFurigana, disabled: !hasFurigana, onChange: setSetting("jpFurigana") },
+              ],
+            },
+            { id: "show-romaji", label: "Romaji", checked: showRomaji, disabled: !hasRomaji, onChange: setSetting("showRomaji") },
             ...(hasGuitarTab
-              ? [{ id: "show-guitar-tab", label: "Guitar Tab", checked: showGuitarTab, onChange: setSetting("showGuitarTab") }]
+              ? [
+                  {
+                    id: "show-guitar-tab",
+                    label: "Guitar Tab",
+                    checked: showGuitarTab,
+                    onChange: setSetting("showGuitarTab"),
+                    children: [
+                      { id: "tab-furigana", label: "Furigana", checked: tabFurigana, disabled: !furiganaTab, onChange: setSetting("tabFurigana") },
+                    ],
+                  },
+                ]
               : []),
+          ]}
+          layoutOptions={[
             { id: "line-by-line", label: "Line by line", checked: lineByLine, onChange: setSetting("lineByLine") },
           ]}
           fontSize={fontSize}
           onFontSizeChange={setFontSize}
         />
-        {hasGuitarTab && showGuitarTab ? (
-          // The tab already contains the lyrics, so it replaces the lyric columns.
-          <GuitarTab lines={tabLines} fontSize={fontSize} />
-        ) : (
-          <ParallelTextView
-            lines={lines}
-            channels={enabledChannels}
-            lineByLine={lineByLine}
-            fontSize={fontSize}
-            isSeparator={(line) => isSeparatorLine(line.jp) || isSeparatorLine(line.rom)}
-          />
-        )}
+        <ParallelTextView
+          lines={lines}
+          channels={enabledChannels}
+          lineByLine={lineByLine}
+          fontSize={fontSize}
+          isSeparator={isSeparator}
+        />
         <footer className="lyrics-disclaimer">
           <p className="mb-0">
             <strong>Disclaimer:</strong> The song lyrics, translations, and transliterations on this

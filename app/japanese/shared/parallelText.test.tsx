@@ -186,4 +186,83 @@ describe('ParallelTextControls', () => {
     );
     expect(container.querySelector('.parallel-text-leading-col')).toBeNull();
   });
+
+  it('shows an option\'s sub-options only while it is checked and enabled', () => {
+    const child = { id: 'opt-child', label: 'Child', checked: true, onChange: vi.fn() };
+    const renderWith = (checked: boolean, disabled = false) =>
+      render(
+        <ParallelTextControls
+          options={[{ id: 'opt-parent', label: 'Parent', checked, disabled, onChange: vi.fn(), children: [child] }]}
+          fontSize={16}
+          onFontSizeChange={() => {}}
+        />
+      );
+
+    const checked = renderWith(true);
+    expect(screen.getByLabelText('Child')).toBeChecked();
+    expect(screen.getByLabelText('Child').closest('.parallel-text-suboptions')).not.toBeNull();
+    fireEvent.click(screen.getByLabelText('Child'));
+    expect(child.onChange).toHaveBeenCalledWith(false);
+    checked.unmount();
+
+    const unchecked = renderWith(false);
+    expect(screen.queryByLabelText('Child')).toBeNull();
+    unchecked.unmount();
+
+    renderWith(true, true);
+    expect(screen.queryByLabelText('Child')).toBeNull();
+  });
+
+  it('puts layout options in their own group after the display options', () => {
+    const { container } = render(
+      <ParallelTextControls
+        options={[{ id: 'opt-a', label: 'Option A', checked: true, onChange: () => {} }]}
+        layoutOptions={[{ id: 'opt-layout', label: 'Layout', checked: false, onChange: () => {} }]}
+        fontSize={16}
+        onFontSizeChange={() => {}}
+      />
+    );
+    const groups = container.querySelectorAll('.parallel-text-checkbox-group');
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toContainElement(screen.getByLabelText('Option A'));
+    expect(groups[1]).toHaveClass('parallel-text-checkbox-group--layout');
+    expect(groups[1]).toContainElement(screen.getByLabelText('Layout'));
+  });
+
+  it('has no layout group without layout options', () => {
+    const { container } = render(<ParallelTextControls options={[]} fontSize={16} onFontSizeChange={() => {}} />);
+    expect(container.querySelector('.parallel-text-checkbox-group--layout')).toBeNull();
+  });
+});
+
+describe('ParallelTextView whole-column channels', () => {
+  type Line = { a: string };
+  const lines: Line[] = [{ a: 'one' }, { a: 'two' }];
+  const channels: ParallelTextChannel<Line>[] = [
+    { key: 'a', render: (line) => line.a },
+    {
+      key: 'block',
+      render: (line) => (line.a === 'one' ? 'block for one' : null),
+      renderColumn: () => <div className="whole-block">whole block</div>,
+    },
+  ];
+
+  it('renders renderColumn once as its own column side by side', () => {
+    const { container } = render(<ParallelTextView lines={lines} channels={channels} lineByLine={false} fontSize={16} />);
+    const columns = container.querySelectorAll('.parallel-text-column');
+    expect(columns).toHaveLength(2);
+    expect(columns[0].querySelectorAll('.parallel-text-line')).toHaveLength(2);
+    expect(columns[1]).toHaveClass('parallel-text-column--whole');
+    expect(columns[1].querySelectorAll('.whole-block')).toHaveLength(1);
+    expect(columns[1].querySelector('.parallel-text-line')).toBeNull();
+  });
+
+  it('uses render line by line, leaving out lines it returns null for', () => {
+    const { container } = render(<ParallelTextView lines={lines} channels={channels} lineByLine fontSize={16} />);
+    const groups = container.querySelectorAll('.parallel-text-group');
+    expect(groups[0].querySelectorAll('.parallel-text-line')).toHaveLength(2);
+    expect(groups[0].textContent).toBe('oneblock for one');
+    expect(groups[1].querySelectorAll('.parallel-text-line')).toHaveLength(1);
+    expect(container.querySelector('.whole-block')).toBeNull();
+  });
 });

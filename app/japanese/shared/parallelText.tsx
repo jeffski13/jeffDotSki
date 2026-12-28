@@ -8,7 +8,11 @@ import './parallelText.css';
 // One kind of text shown for every line (e.g. furigana, romaji, English).
 export type ParallelTextChannel<T> = {
   key: string;
+  // One line's text. Line by line, a null result leaves the channel out of that line's group.
   render: (line: T, idx: number) => ReactNode;
+  // Side by side, replaces the per-line rendering with this one block, for text whose lines
+  // don't match the other channels' lines (e.g. a guitar tab). Not supported with alignLines.
+  renderColumn?: () => ReactNode;
 };
 
 // Lines starting with dashes (e.g. "------------Chorus------------") are section separators.
@@ -72,11 +76,14 @@ export function ParallelTextView<T>({ lines, channels, lineByLine, fontSize, isS
       {lineByLine ? (
         lines.map((line, idx) => (
           <div key={idx} className="parallel-text-group">
-            {channels.map((channel) => (
-              <p key={channel.key} className={lineClass(line)}>
-                {channel.render(line, idx)}
-              </p>
-            ))}
+            {channels.map((channel) => {
+              const content = channel.render(line, idx);
+              return content === null ? null : (
+                <p key={channel.key} className={lineClass(line)}>
+                  {content}
+                </p>
+              );
+            })}
           </div>
         ))
       ) : (
@@ -84,15 +91,21 @@ export function ParallelTextView<T>({ lines, channels, lineByLine, fontSize, isS
           className={alignLines ? 'parallel-text-columns parallel-text-columns--aligned' : 'parallel-text-columns'}
           style={alignLines ? ({ '--parallel-text-rows': lines.length } as React.CSSProperties) : undefined}
         >
-          {channels.map((channel) => (
-            <Col key={channel.key} xs={12} md={colWidth} className="parallel-text-column">
-              {lines.map((line, idx) => (
-                <p key={idx} className={lineClass(line)}>
-                  {channel.render(line, idx)}
-                </p>
-              ))}
-            </Col>
-          ))}
+          {channels.map((channel) =>
+            channel.renderColumn ? (
+              <Col key={channel.key} xs={12} md={colWidth} className="parallel-text-column parallel-text-column--whole">
+                {channel.renderColumn()}
+              </Col>
+            ) : (
+              <Col key={channel.key} xs={12} md={colWidth} className="parallel-text-column">
+                {lines.map((line, idx) => (
+                  <p key={idx} className={lineClass(line)}>
+                    {channel.render(line, idx)}
+                  </p>
+                ))}
+              </Col>
+            )
+          )}
         </Row>
       )}
     </div>
@@ -105,18 +118,46 @@ export type ParallelTextOption = {
   checked: boolean;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
+  // Settings for this option, shown indented beneath it while it is checked.
+  children?: ParallelTextOption[];
 };
+
+function ParallelTextOptionCheck({ option }: { option: ParallelTextOption }) {
+  const expanded = option.checked && !option.disabled && !!option.children?.length;
+  return (
+    <div className="parallel-text-option">
+      <Form.Check
+        type="checkbox"
+        id={option.id}
+        label={option.label}
+        checked={option.checked}
+        disabled={option.disabled}
+        onChange={(e) => option.onChange(e.target.checked)}
+      />
+      {expanded && (
+        <div className="parallel-text-suboptions">
+          {option.children!.map((child) => (
+            <ParallelTextOptionCheck key={child.id} option={child} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 type ParallelTextControlsProps = {
   // Shown at the start of the controls row, e.g. a song picker or a page title.
   leading?: ReactNode;
+  // What to show, e.g. Japanese, Romaji.
   options: ParallelTextOption[];
+  // How to lay it out, e.g. Line by line. Shown as a separate group after `options`.
+  layoutOptions?: ParallelTextOption[];
   fontSize: number;
   onFontSizeChange: (size: number) => void;
 };
 
 // The controls row above a ParallelTextView: optional leading content, display checkboxes and text size.
-export function ParallelTextControls({ leading, options, fontSize, onFontSizeChange }: ParallelTextControlsProps) {
+export function ParallelTextControls({ leading, options, layoutOptions, fontSize, onFontSizeChange }: ParallelTextControlsProps) {
   return (
     <>
       <Row className="mb-3 align-items-center parallel-text-controls japanese-display-controls">
@@ -126,18 +167,19 @@ export function ParallelTextControls({ leading, options, fontSize, onFontSizeCha
           </Col>
         )}
         <Col xs="auto" className="parallel-text-checkbox-col">
-          <div className="parallel-text-checkbox-group">
-            {options.map((option) => (
-              <Form.Check
-                key={option.id}
-                type="checkbox"
-                id={option.id}
-                label={option.label}
-                checked={option.checked}
-                disabled={option.disabled}
-                onChange={(e) => option.onChange(e.target.checked)}
-              />
-            ))}
+          <div className="parallel-text-checkbox-sections">
+            <div className="parallel-text-checkbox-group">
+              {options.map((option) => (
+                <ParallelTextOptionCheck key={option.id} option={option} />
+              ))}
+            </div>
+            {!!layoutOptions?.length && (
+              <div className="parallel-text-checkbox-group parallel-text-checkbox-group--layout">
+                {layoutOptions.map((option) => (
+                  <ParallelTextOptionCheck key={option.id} option={option} />
+                ))}
+              </div>
+            )}
           </div>
         </Col>
         <Col xs="auto" className="parallel-text-size-col">

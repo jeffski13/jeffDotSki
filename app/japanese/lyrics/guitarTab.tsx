@@ -15,6 +15,44 @@ export function isSectionLine(line: string): boolean {
   return /^\[[^\]]+\]$/.test(line.trim());
 }
 
+function isTabSeparator(line: string): boolean {
+  return line.startsWith("---");
+}
+
+/** A line of sung words, as opposed to chords, a heading, a separator or a blank line. */
+export function isTabLyricLine(line: string): boolean {
+  return !!line.trim() && !isChordLine(line) && !isSectionLine(line) && !isTabSeparator(line);
+}
+
+/**
+ * Splits a tab into one chunk per lyric row, for showing it line by line next to the lyrics.
+ * The tab's lyric lines are paired with the lyric rows in order (`isLyricRow` is false for
+ * separators and blank rows); each chunk holds a lyric line with the chords and headings
+ * above it. Separators are dropped, since the lyrics show their own. Anything after the last
+ * pairing (trailing chords, or extra tab lyric lines) is added to the last lyric row.
+ */
+export function tabChunksForRows(tab: string[], isLyricRow: boolean[]): (string[] | null)[] {
+  const chunks: (string[] | null)[] = isLyricRow.map(() => null);
+  const lyricRows = isLyricRow.flatMap((isLyric, idx) => (isLyric ? [idx] : []));
+  if (lyricRows.length === 0) return chunks;
+
+  let pending: string[] = [];
+  let next = 0;
+  for (const line of tab) {
+    if (isTabSeparator(line)) continue;
+    pending.push(line);
+    if (isTabLyricLine(line) && next < lyricRows.length) {
+      chunks[lyricRows[next++]] = pending;
+      pending = [];
+    }
+  }
+  if (pending.length > 0) {
+    const last = lyricRows[Math.max(next, 1) - 1];
+    chunks[last] = [...(chunks[last] ?? []), ...pending];
+  }
+  return chunks;
+}
+
 function lineClass(line: string): string {
   if (isSectionLine(line)) return "guitar-tab-line guitar-tab-section";
   if (isChordLine(line)) return "guitar-tab-line guitar-tab-chords";
@@ -41,19 +79,25 @@ function renderLine(line: string, key: string): ReactNode {
 
 type GuitarTabProps = {
   lines: string[];
-  fontSize: number;
+  fontSize?: number;
+  // Rendered with spans instead of divs, so the tab can sit inside a lyric line's <p>.
+  inline?: boolean;
 };
 
 // Chord lines are aligned to the lyric below them with spaces, assuming each
 // Japanese character is two monospaced columns wide, so whitespace is preserved.
-export function GuitarTab({ lines, fontSize }: GuitarTabProps) {
+export function GuitarTab({ lines, fontSize, inline = false }: GuitarTabProps) {
+  const Tag = inline ? "span" : "div";
   return (
-    <div className="guitar-tab" style={{ fontSize: `${fontSize}px` }}>
+    <Tag
+      className={inline ? "guitar-tab guitar-tab--inline" : "guitar-tab"}
+      style={fontSize === undefined ? undefined : { fontSize: `${fontSize}px` }}
+    >
       {lines.map((line, idx) => (
-        <div key={idx} className={lineClass(line)}>
+        <Tag key={idx} className={lineClass(line)}>
           {renderLine(line, `tab-${idx}`)}
-        </div>
+        </Tag>
       ))}
-    </div>
+    </Tag>
   );
 }
