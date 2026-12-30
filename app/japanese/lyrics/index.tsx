@@ -22,6 +22,7 @@ import nagareboshiKirari from "./src/nagareboshiKirari";
 import naminoriJohnny from "./src/naminoriJohnny";
 import natsuiro from "./src/natsuiro";
 import reason from "./src/reason";
+import sabakuNoMerryGoRound from "./src/sabakuNoMerryGoRound";
 import senNoYoruWoKoete from "./src/senNoYoruWoKoete";
 import stayWithMe from "./src/stayWithMe";
 import tegami from "./src/tegami";
@@ -43,6 +44,7 @@ export const songsByKey: Record<string, LyricsSong> = {
   naminoriJohnny,
   natsuiro,
   reason,
+  sabakuNoMerryGoRound,
   senNoYoruWoKoete,
   stayWithMe,
   tegami,
