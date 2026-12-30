@@ -7,6 +7,19 @@
     background-color: #1a1e21;
 }
 
+/* The song picker with the display settings gear beside it. */
+#japanese-lyrics .lyrics-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+#japanese-lyrics .lyrics-controls .form-select {
+    flex: 0 1 18.5rem;
+    min-width: 0;
+}
+
 #japanese-lyrics .form-select {
     background-color: #c2bdbd;
     color: #212529;

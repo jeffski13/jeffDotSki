@@ -1,0 +1,130 @@
+.display-settings-menu {
+    position: relative;
+    flex: 0 0 auto;
+    pointer-events: auto;
+}
+
+.display-settings-toggle {
+    width: 2.75rem;
+    height: 100%;
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+}
+
+.display-settings-panel {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    /* Above positioned page content, e.g. the readings in a guitar tab. */
+    z-index: 10;
+    width: max-content;
+    min-width: 13rem;
+    max-width: calc(100vw - 1.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    border: 1px solid;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    text-align: left;
+}
+
+.display-settings-panel .form-check {
+    margin-bottom: 0;
+}
+
+.display-settings-size {
+    margin-top: 0.35rem;
+}
+
+/* The layout options are set apart from the options above them. */
+.display-settings-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: 0.2rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid;
+}
+
+[data-bs-theme="light"] .display-settings-layout {
+    border-top-color: #c7d3f5;
+}
+
+[data-bs-theme="dark"] .display-settings-layout {
+    border-top-color: #565b80;
+}
+
+.display-settings-suboptions {
+    margin-left: 1.5rem;
+    font-size: 0.9em;
+}
+
+/*
+ * An elbow line from the parent's checkbox down and across to each sub-option's checkbox.
+ * rem values measure the parent row (1rem checkbox, 1.5rem line plus the sub-option's
+ * 0.125rem margin); em values measure the sub-option, which is 0.9em.
+ */
+.display-settings-suboptions > .display-settings-option {
+    position: relative;
+    margin-top: 0.125rem;
+}
+
+.display-settings-suboptions > .display-settings-option::before {
+    content: "";
+    position: absolute;
+    /* Under the centre of the parent's checkbox, 1.5rem - 0.5rem to the left. */
+    left: calc(-1rem - 1px);
+    /* From a small gap below the parent's checkbox (whose bottom is 0.375rem up)... */
+    top: -0.175rem;
+    /* ...down to the centre of this checkbox (0.25em margin + half its 1em height)... */
+    height: calc(0.175rem + 0.75em + 1px);
+    /* ...and across to just short of it. */
+    width: calc(1rem - 0.2em);
+    border-left: 2px solid #777;
+    border-bottom: 2px solid #777;
+    pointer-events: none;
+}
+
+/* Later sub-options reach up past the one above them. */
+.display-settings-suboptions > .display-settings-option + .display-settings-option::before {
+    top: calc(-1.5em - 0.125rem);
+    height: calc(1.5em + 0.125rem + 0.75em + 1px);
+}
+
+[data-bs-theme="dark"] .display-settings-suboptions > .display-settings-option::before {
+    border-color: #dbdee0;
+}
+
+[data-bs-theme="light"] .display-settings-toggle,
+[data-bs-theme="light"] .display-settings-panel {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: #c7d3f5;
+    color: #212529;
+}
+
+[data-bs-theme="dark"] .display-settings-toggle,
+[data-bs-theme="dark"] .display-settings-panel {
+    background: rgba(43, 47, 66, 0.95);
+    border-color: #565b80;
+    color: #f8f9fa;
+}
+
+[data-bs-theme="light"] .display-settings-toggle:hover,
+[data-bs-theme="light"] .display-settings-toggle[aria-expanded="true"] {
+    background: rgb(232, 239, 255);
+}
+
+[data-bs-theme="dark"] .display-settings-toggle:hover,
+[data-bs-theme="dark"] .display-settings-toggle[aria-expanded="true"] {
+    background: rgb(62, 68, 98);
+}

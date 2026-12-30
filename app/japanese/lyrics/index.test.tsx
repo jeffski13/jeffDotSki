@@ -6,7 +6,16 @@ import HomePage from './index';
 import {songs, songsByKey, MAX_FONT_SIZE} from './index';
 import { displayTitle } from './src/types';
 
-const renderComponent = () => render(<MemoryRouter><HomePage /></MemoryRouter>);
+const renderPage = () => render(<MemoryRouter><HomePage /></MemoryRouter>);
+const gear = () => screen.getByRole('button', { name: 'Display settings' });
+// Renders the page with its display settings menu open.
+const renderComponent = () => {
+  const utils = renderPage();
+  fireEvent.click(gear());
+  return utils;
+};
+// The menu prefixes its checkbox ids; needed to tell the two "Furigana" options apart.
+const settingById = (id: string) => document.querySelector(`[id$="-${id}"]`);
 
 describe('PracticeNihongoLyrics', () => {
   it('renders all song titles in the dropdown', () => {
@@ -14,6 +23,20 @@ describe('PracticeNihongoLyrics', () => {
     const select = screen.getByRole('combobox');
     const options = Array.from((select as HTMLSelectElement).options).map((o) => o.value);
     expect(options).toEqual(songs.map((s) => s.titleEnglish));
+  });
+
+  it('keeps the display settings and text size behind the gear, with the song dropdown always shown', () => {
+    renderPage();
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Japanese')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Increase text size')).not.toBeInTheDocument();
+
+    fireEvent.click(gear());
+    const panel = screen.getByRole('group', { name: 'Display settings' });
+    expect(panel).toContainElement(screen.getByLabelText('Japanese'));
+    expect(panel).toContainElement(screen.getByLabelText('Line by line'));
+    expect(panel).toContainElement(screen.getByLabelText('Increase text size'));
+    expect(panel).not.toContainElement(screen.getByRole('combobox'));
   });
 
   it('labels dropdown options with the Japanese and English titles', () => {
@@ -60,7 +83,7 @@ describe('PracticeNihongoLyrics', () => {
     const SETTINGS_KEY = 'practiceNihongoLyrics.displaySettings.v2';
 
     const selectSong = (title: string) => fireEvent.change(screen.getByRole('combobox'), { target: { value: title } });
-    const jpFurigana = () => document.getElementById('jp-furigana') as HTMLInputElement | null;
+    const jpFurigana = () => settingById('jp-furigana') as HTMLInputElement | null;
 
     beforeEach(() => {
       window.localStorage.clear();
@@ -116,8 +139,8 @@ describe('PracticeNihongoLyrics', () => {
 
     it('keeps Line by line in its own group, apart from the display options', () => {
       renderComponent();
-      const layoutGroup = screen.getByLabelText('Line by line').closest('.parallel-text-checkbox-group');
-      expect(layoutGroup).toHaveClass('parallel-text-checkbox-group--layout');
+      const layoutGroup = screen.getByLabelText('Line by line').closest('.display-settings-layout');
+      expect(layoutGroup).not.toBeNull();
       expect(layoutGroup).not.toContainElement(screen.getByLabelText('Japanese'));
     });
 
@@ -168,7 +191,7 @@ describe('PracticeNihongoLyrics', () => {
       expect((screen.getByLabelText('Japanese') as HTMLInputElement).disabled).toBe(!hasJapanese);
       expect((screen.getByLabelText('Romaji') as HTMLInputElement).disabled).toBe(song.romaji.length === 0);
       if (hasJapanese) {
-        expect((document.getElementById('jp-furigana') as HTMLInputElement).disabled).toBe(!song.furigana?.length);
+        expect((settingById('jp-furigana') as HTMLInputElement).disabled).toBe(!song.furigana?.length);
       }
     });
 
@@ -198,7 +221,7 @@ describe('PracticeNihongoLyrics', () => {
   describe('guitar tab', () => {
     const song = songsByKey.countryroad;
     const selectSong = (title: string) => fireEvent.change(screen.getByRole('combobox'), { target: { value: title } });
-    const tabFurigana = () => document.getElementById('tab-furigana') as HTMLInputElement | null;
+    const tabFurigana = () => settingById('tab-furigana') as HTMLInputElement | null;
 
     beforeEach(() => {
       window.localStorage.clear();
@@ -271,7 +294,7 @@ describe('PracticeNihongoLyrics', () => {
       selectSong(song.titleEnglish);
       fireEvent.click(screen.getByLabelText('Guitar Tab'));
 
-      fireEvent.click(document.getElementById('jp-furigana')!);
+      fireEvent.click(settingById('jp-furigana')!);
       expect(tabFurigana()).toBeChecked();
       expect(container.querySelectorAll('ruby')).toHaveLength(0);
       expect(container.querySelectorAll('.guitar-tab-ruby').length).toBeGreaterThan(0);
@@ -310,7 +333,7 @@ describe('PracticeNihongoLyrics', () => {
       const { container } = renderComponent();
       fireEvent.change(screen.getByRole('combobox'), { target: { value: song.titleEnglish } });
 
-      fireEvent.click(document.getElementById('jp-furigana')!);
+      fireEvent.click(settingById('jp-furigana')!);
       fireEvent.click(screen.getByLabelText('Romaji'));
       fireEvent.click(screen.getByLabelText('Line by line'));
 
@@ -326,7 +349,7 @@ describe('PracticeNihongoLyrics', () => {
       const { container } = renderComponent();
       fireEvent.change(screen.getByRole('combobox'), { target: { value: tabSong.titleEnglish } });
       fireEvent.click(screen.getByLabelText('Guitar Tab'));
-      fireEvent.click(document.getElementById('tab-furigana')!);
+      fireEvent.click(settingById('tab-furigana')!);
       fireEvent.click(screen.getByLabelText('Line by line'));
 
       const groups = container.querySelectorAll('.parallel-text-group');

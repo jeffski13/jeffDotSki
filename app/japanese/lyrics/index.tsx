@@ -7,7 +7,8 @@ import { useShowScrollTop, ScrollTopButton } from "../shared/scrollTopButton";
 import { usePersistedBooleanSettings } from "../shared/persistedSettings";
 import { renderFuriganaText } from "../shared/furiganaRuby";
 import { furiganaToKanji } from "../shared/furiganaText";
-import { ParallelTextControls, ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel } from "../shared/parallelText";
+import { DisplaySettingsMenu } from "../shared/displaySettingsMenu";
+import { ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel } from "../shared/parallelText";
 import { GuitarTab, tabChunksForRows } from "./guitarTab";
 import aitai from "./src/aitai";
 import bayCity from "./src/bayCity";
@@ -189,53 +190,52 @@ export default function WebPage() {
   return (
     <div id="japanese-lyrics">
       <Container fluid >
-        <ParallelTextControls
-          leading={
-            <Form.Select
-              value={selectedTitle}
-              onChange={(e) => selectSong(e.target.value)}
-            >
-              {songs.map((s) => (
-                <option key={s.titleEnglish} value={s.titleEnglish}>
-                  {displayTitle(s)}
-                </option>
-              ))}
-            </Form.Select>
-          }
-          options={[
-            {
-              id: "show-jp",
-              label: "Japanese",
-              shortLabel: "Jap",
-              checked: showJp,
-              disabled: !hasJapanese,
-              onChange: setSetting("showJp"),
-              children: [
-                { id: "jp-furigana", label: "Furigana", shortLabel: "Furi", checked: jpFurigana, disabled: !hasFurigana, onChange: setSetting("jpFurigana") },
-              ],
-            },
-            { id: "show-romaji", label: "Romaji", shortLabel: "Rom", checked: showRomaji, disabled: !hasRomaji, onChange: setSetting("showRomaji") },
-            ...(hasGuitarTab
-              ? [
-                  {
-                    id: "show-guitar-tab",
-                    label: "Guitar Tab",
-                    shortLabel: "Guitar",
-                    checked: showGuitarTab,
-                    onChange: setSetting("showGuitarTab"),
-                    children: [
-                      { id: "tab-furigana", label: "Furigana", shortLabel: "Furi", checked: tabFurigana, disabled: !furiganaTab, onChange: setSetting("tabFurigana") },
-                    ],
-                  },
-                ]
-              : []),
-          ]}
-          layoutOptions={[
-            { id: "line-by-line", label: "Line by line", shortLabel: "Line", checked: lineByLine, onChange: setSetting("lineByLine") },
-          ]}
-          fontSize={fontSize}
-          onFontSizeChange={setFontSize}
-        />
+        <div className="lyrics-controls">
+          <Form.Select
+            value={selectedTitle}
+            onChange={(e) => selectSong(e.target.value)}
+          >
+            {songs.map((s) => (
+              <option key={s.titleEnglish} value={s.titleEnglish}>
+                {displayTitle(s)}
+              </option>
+            ))}
+          </Form.Select>
+          <DisplaySettingsMenu
+            options={[
+              {
+                id: "show-jp",
+                label: "Japanese",
+                checked: showJp,
+                disabled: !hasJapanese,
+                onChange: setSetting("showJp"),
+                children: [
+                  { id: "jp-furigana", label: "Furigana", checked: jpFurigana, disabled: !hasFurigana, onChange: setSetting("jpFurigana") },
+                ],
+              },
+              { id: "show-romaji", label: "Romaji", checked: showRomaji, disabled: !hasRomaji, onChange: setSetting("showRomaji") },
+              ...(hasGuitarTab
+                ? [
+                    {
+                      id: "show-guitar-tab",
+                      label: "Guitar Tab",
+                      checked: showGuitarTab,
+                      onChange: setSetting("showGuitarTab"),
+                      children: [
+                        { id: "tab-furigana", label: "Furigana", checked: tabFurigana, disabled: !furiganaTab, onChange: setSetting("tabFurigana") },
+                      ],
+                    },
+                  ]
+                : []),
+            ]}
+            layoutOptions={[
+              { id: "line-by-line", label: "Line by line", checked: lineByLine, onChange: setSetting("lineByLine") },
+            ]}
+            fontSize={fontSize}
+            onFontSizeChange={setFontSize}
+          />
+        </div>
+        <hr className="japanese-controls-divider" />
         <ParallelTextView
           lines={lines}
           channels={enabledChannels}

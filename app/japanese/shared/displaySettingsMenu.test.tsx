@@ -65,6 +65,59 @@ describe('DisplaySettingsMenu', () => {
     expect(screen.queryByRole('group', { name: 'Display settings' })).not.toBeInTheDocument();
   });
 
+  it("shows an option's sub-options only while it is checked and enabled", () => {
+    const onChildChange = vi.fn();
+    const menu = (checked: boolean, disabled = false) => (
+      <DisplaySettingsMenu
+        options={[
+          {
+            id: 'parent',
+            label: 'Parent',
+            checked,
+            disabled,
+            onChange: vi.fn(),
+            children: [{ id: 'child', label: 'Child', checked: true, onChange: onChildChange }],
+          },
+        ]}
+        fontSize={16}
+        onFontSizeChange={vi.fn()}
+      />
+    );
+    const { rerender } = render(menu(true));
+    fireEvent.click(gear());
+    expect(screen.getByLabelText('Child').closest('.display-settings-suboptions')).not.toBeNull();
+    fireEvent.click(screen.getByLabelText('Child'));
+    expect(onChildChange).toHaveBeenCalledWith(false);
+
+    rerender(menu(false));
+    expect(screen.queryByLabelText('Child')).not.toBeInTheDocument();
+
+    rerender(menu(true, true));
+    expect(screen.getByLabelText('Parent')).toBeDisabled();
+    expect(screen.queryByLabelText('Child')).not.toBeInTheDocument();
+  });
+
+  it('shows layout options in their own group, only when there are any', () => {
+    const { container, rerender } = render(<DisplaySettingsMenu options={[]} fontSize={16} onFontSizeChange={vi.fn()} />);
+    fireEvent.click(gear());
+    expect(container.querySelector('.display-settings-layout')).toBeNull();
+
+    const onChange = vi.fn();
+    rerender(
+      <DisplaySettingsMenu
+        options={[{ id: 'a', label: 'Option A', checked: false, onChange: vi.fn() }]}
+        layoutOptions={[{ id: 'line', label: 'Line by line', checked: false, onChange }]}
+        fontSize={16}
+        onFontSizeChange={vi.fn()}
+      />,
+    );
+    const group = container.querySelector('.display-settings-layout');
+    expect(group).toContainElement(screen.getByLabelText('Line by line'));
+    expect(group).not.toContainElement(screen.getByLabelText('Option A'));
+    fireEvent.click(screen.getByLabelText('Line by line'));
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
   it('gives each menu its own checkbox ids', () => {
     const options = [{ id: 'show-furigana', label: 'Furigana', checked: true, onChange: vi.fn() }];
     render(
