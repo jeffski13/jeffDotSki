@@ -7,10 +7,11 @@
     background-color: #1a1e21;
 }
 
-/* The song picker with the display settings gear beside it. */
+/* The song picker on the left, with the display settings gear at the right edge. */
 #japanese-lyrics .lyrics-controls {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
     margin-bottom: 1rem;
 }
