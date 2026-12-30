@@ -6,10 +6,10 @@ import { useShowScrollTop, ScrollTopButton } from "../shared/scrollTopButton";
 import { usePersistedBooleanSettings } from "../shared/persistedSettings";
 import { renderFuriganaText } from "../shared/furiganaRuby";
 import { furiganaToKanji } from "../shared/furiganaText";
-import { ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel, type ParallelTextOption } from "../shared/parallelText";
+import { ParallelTextView, isSeparatorLine, zipLines, type ParallelTextChannel } from "../shared/parallelText";
+import { DisplaySettingsMenu, type DisplaySettingsOption } from "../shared/displaySettingsMenu";
 import { renderLines, splitEnglishSentences, splitJapaneseSentences } from "./sentenceBreaks";
 import { SectionNav, type SectionNavItem } from "./sectionNav";
-import { DisplaySettingsMenu } from "./displaySettingsMenu";
 import "./styles.css";
 import "../../infra/mobile-support.css";
 
@@ -134,7 +134,7 @@ export default function MassOrderPage() {
     return channels;
   }, [showFurigana, showJp, showEnglish, sentenceBreaks]);
 
-  const displayOptions: ParallelTextOption[] = [
+  const displayOptions: DisplaySettingsOption[] = [
     { id: "show-furigana", label: "Furigana", checked: showFurigana, onChange: setSetting("showFurigana") },
     { id: "show-jp", label: "Japanese", checked: showJp, onChange: setSetting("showJp") },
     { id: "show-english", label: "English", checked: showEnglish, onChange: setSetting("showEnglish") },

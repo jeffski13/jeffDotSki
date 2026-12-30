@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Form } from "react-bootstrap";
-import { TextSizeControl } from "../shared/textSizeControl";
-import type { ParallelTextOption } from "../shared/parallelText";
+import { TextSizeControl } from "./textSizeControl";
+import "./displayControls.css";
 import "./displaySettingsMenu.css";
 
 // A gear outline: 8 teeth around a ring, with a hole in the middle.
@@ -26,14 +26,51 @@ export function GearIcon() {
   );
 }
 
+export type DisplaySettingsOption = {
+  id: string;
+  label: ReactNode;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+  // Settings for this option, shown indented beneath it while it is checked.
+  children?: DisplaySettingsOption[];
+};
+
+// `idPrefix` keeps checkbox ids unique when a page has more than one menu.
+function OptionCheck({ option, idPrefix }: { option: DisplaySettingsOption; idPrefix: string }) {
+  const expanded = option.checked && !option.disabled && !!option.children?.length;
+  return (
+    <div className="display-settings-option">
+      <Form.Check
+        type="checkbox"
+        id={`${idPrefix}-${option.id}`}
+        label={option.label}
+        checked={option.checked}
+        disabled={option.disabled}
+        onChange={(e) => option.onChange(e.target.checked)}
+      />
+      {expanded && (
+        <div className="display-settings-suboptions">
+          {option.children!.map((child) => (
+            <OptionCheck key={child.id} option={child} idPrefix={idPrefix} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 type DisplaySettingsMenuProps = {
-  options: ParallelTextOption[];
+  // What to show, e.g. Japanese, Romaji.
+  options: DisplaySettingsOption[];
+  // How to lay it out, e.g. Line by line. Shown as a separate group after `options`.
+  layoutOptions?: DisplaySettingsOption[];
   fontSize: number;
   onFontSizeChange: (size: number) => void;
 };
 
 // A gear button that opens a panel with the display checkboxes and the text size control.
-export function DisplaySettingsMenu({ options, fontSize, onFontSizeChange }: DisplaySettingsMenuProps) {
+export function DisplaySettingsMenu({ options, layoutOptions, fontSize, onFontSizeChange }: DisplaySettingsMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -73,16 +110,15 @@ export function DisplaySettingsMenu({ options, fontSize, onFontSizeChange }: Dis
       {open && (
         <div className="display-settings-panel japanese-display-controls" id={panelId} role="group" aria-label="Display settings">
           {options.map((option) => (
-            <Form.Check
-              key={option.id}
-              type="checkbox"
-              id={`${panelId}-${option.id}`}
-              label={option.label}
-              checked={option.checked}
-              disabled={option.disabled}
-              onChange={(e) => option.onChange(e.target.checked)}
-            />
+            <OptionCheck key={option.id} option={option} idPrefix={panelId} />
           ))}
+          {!!layoutOptions?.length && (
+            <div className="display-settings-layout">
+              {layoutOptions.map((option) => (
+                <OptionCheck key={option.id} option={option} idPrefix={panelId} />
+              ))}
+            </div>
+          )}
           <div className="display-settings-size">
             <TextSizeControl fontSize={fontSize} onChange={onFontSizeChange} />
           </div>
